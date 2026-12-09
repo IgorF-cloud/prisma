@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { getErrorMessage } from './errors'
 import { AvatarRef } from './avatar'
 import { NowPlayingInfo } from './nowPlaying'
+import { setPresenceClients } from './presenceClients'
 
 export interface RoomInfo {
   name: string
@@ -120,11 +121,13 @@ export function useRooms(onRefreshError?: (message: string) => void): UseRoomsRe
       setRooms(snapshot.rooms)
       setUserAvatars(snapshot.userAvatars)
       setPresence(snapshot.presence ?? {})
+      setPresenceClients(snapshot.presenceClients)
     })
     return window.api.rooms.onUpdate((snapshot) => {
       setRooms(snapshot.rooms)
       setUserAvatars(snapshot.userAvatars)
       setPresence(snapshot.presence ?? {})
+      setPresenceClients(snapshot.presenceClients)
     })
   }, [])
 
@@ -148,6 +151,7 @@ export function useRooms(onRefreshError?: (message: string) => void): UseRoomsRe
       setRooms(snapshot.rooms)
       setUserAvatars(snapshot.userAvatars)
       setPresence(snapshot.presence ?? {})
+      setPresenceClients(snapshot.presenceClients)
     } catch {
       // Sem servidor: segue com o que houver.
     }

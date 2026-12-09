@@ -101,6 +101,9 @@ interface RoomsSnapshot {
   rooms: RoomInfo[]
   userAvatars: UserAvatars
   presence: PresenceMap
+  // userId -> plataformas ("windows", "web") de quem está online —
+  // 2026-12-09, ver src/main/rooms.ts.
+  presenceClients: Partial<Record<number, string[]>>
 }
 
 interface UpdateInfo {

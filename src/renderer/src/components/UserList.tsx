@@ -6,6 +6,7 @@ import { Friends } from '../lib/useFriends'
 import { useFriendsContext } from '../lib/friendActions'
 import UserAvatar from './UserAvatar'
 import UserCardPopover, { UserCardTarget } from './UserCardPopover'
+import PlatformBadge from './PlatformBadge'
 
 export interface ListUser {
   id: number
@@ -187,6 +188,7 @@ function UserList({
                         <span className="users-list-name">{user.name}</span>
                         <span className="users-list-status">
                           {STATUS_LABEL[status]}
+                          {status !== 'offline' && <PlatformBadge userId={user.id} />}
                           {relation !== 'none' && (
                             <span className={`users-list-relation users-list-relation-${relation}`}>
                               {' · '}

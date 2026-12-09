@@ -6,6 +6,7 @@ import { useDismissable } from '../lib/useDismissable'
 import { friendActions, FriendsContextValue, useFriendsContext } from '../lib/friendActions'
 import UserAvatar from './UserAvatar'
 import Tooltip from './Tooltip'
+import PlatformBadge from './PlatformBadge'
 
 export type UserCardStatus = 'online' | 'busy' | 'offline'
 
@@ -141,6 +142,7 @@ function UserCardPopover({
         <span className="user-card-meta">
           <span className={`user-card-presence user-card-presence-${target.status}`}>
             {STATUS_LABEL[target.status]}
+            {target.status !== 'offline' && <PlatformBadge userId={id} size={12} />}
           </span>
           {ctx && id !== null && !isSelf && <UserCardRelation ctx={ctx} id={id} />}
         </span>

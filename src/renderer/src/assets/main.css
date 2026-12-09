@@ -3456,6 +3456,48 @@ code {
   color: var(--ev-c-text-2);
 }
 
+/* De onde a pessoa está conectada (2026-12-09) — PlatformBadge.tsx. As
+   cores são as do painel de administração: azul no Windows, âmbar no
+   navegador. Um quadradinho com fundo translúcido em vez do símbolo
+   solto, pra ler como "selo" e não como mais uma letra da linha. */
+.platform-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 5px;
+  vertical-align: -2px;
+}
+
+.platform-badge-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  border-radius: 4px;
+}
+
+.platform-badge-windows {
+  color: #60a5fa;
+  background: rgba(96, 165, 250, 0.14);
+}
+
+.platform-badge-web {
+  color: #fbbf24;
+  background: rgba(251, 191, 36, 0.14);
+}
+
+/* No mini perfil a fonte é maior — o selo acompanha. */
+.user-card-presence .platform-badge {
+  margin-left: 6px;
+  vertical-align: -3px;
+}
+
+.user-card-presence .platform-badge-icon {
+  width: 17px;
+  height: 17px;
+}
+
 /* A SOBRANCELHA de "esta assistindo a minha live" (2026-09-29, pedido do
    usuario) — o estado que antes era o botao de convite ficando verde.
 

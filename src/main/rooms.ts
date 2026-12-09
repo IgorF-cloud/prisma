@@ -1,6 +1,6 @@
 import { BrowserWindow, ipcMain } from 'electron'
 import WebSocket from 'ws'
-import { API_BASE_URL } from './config'
+import { API_BASE_URL, CLIENT_HEADER, CLIENT_HEADER_VALUE } from './config'
 import { authHeader } from './apiToken'
 import { logEvent } from './debugLog'
 import { notifyUpdateAvailability } from './update'
@@ -24,10 +24,17 @@ export type UserAvatars = Record<string, AvatarRef>
 // no mesmo canal, porque presença muda pelos mesmos eventos.
 export type PresenceMap = Partial<Record<number, 'online' | 'busy'>>
 
+// userId -> de onde a pessoa está conectada ("windows", "web", ...) —
+// 2026-12-09, o ícone de plataforma na lista de membros. Campo À PARTE
+// do `presence` porque mudar a forma dele quebraria o app 1.6. Servidor
+// anterior não manda: vira `{}`.
+export type PresenceClients = Partial<Record<number, string[]>>
+
 export interface RoomsSnapshot {
   rooms: RoomInfo[]
   userAvatars: UserAvatars
   presence: PresenceMap
+  presenceClients: PresenceClients
 }
 
 export interface RoomInfo {
@@ -70,6 +77,7 @@ let latestUserAvatars: UserAvatars = {}
 // Vazio ate o primeiro broadcast chegar. Vazio = todo mundo offline, que
 // e a leitura certa antes de o socket conectar.
 let latestPresence: PresenceMap = {}
+let latestPresenceClients: PresenceClients = {}
 let reconnectTimer: ReturnType<typeof setTimeout> | null = null
 let currentSocket: WebSocket | null = null
 
@@ -141,7 +149,10 @@ function connect(mainWindow: BrowserWindow): void {
   logEvent('rooms', `conectando em ${wsUrl()}`)
   markActivity()
   const socket = new WebSocket(wsUrl(), {
-    headers: { Authorization: authHeader() }
+    // O `X-Prisma-Client` (2026-12-09) é o que faz o servidor saber que
+    // ESTE socket é o app — e desenhar a marca do Windows ao lado do meu
+    // "Online" na lista dos outros. As rotas HTTP já mandavam.
+    headers: { Authorization: authHeader(), [CLIENT_HEADER]: CLIENT_HEADER_VALUE }
   })
   currentSocket = socket
 
@@ -170,6 +181,7 @@ function connect(mainWindow: BrowserWindow): void {
         rooms: RoomInfo[]
         userAvatars?: UserAvatars
         presence?: PresenceMap
+        presenceClients?: PresenceClients
         // Só nas mensagens type: "chat" / "chatMuted" (ver abaixo).
         roomName?: string
         // Só na mensagem type: "friends" (ver abaixo).
@@ -253,6 +265,7 @@ function connect(mainWindow: BrowserWindow): void {
         latestRooms = parsed.rooms
         latestUserAvatars = parsed.userAvatars ?? {}
         latestPresence = parsed.presence ?? {}
+        latestPresenceClients = parsed.presenceClients ?? {}
         logEvent(
           'rooms',
           `mensagem 'rooms' recebida: ${parsed.rooms.length} sala(s) — ` +
@@ -262,7 +275,8 @@ function connect(mainWindow: BrowserWindow): void {
           mainWindow.webContents.send('rooms:update', {
             rooms: latestRooms,
             userAvatars: latestUserAvatars,
-            presence: latestPresence
+            presence: latestPresence,
+            presenceClients: latestPresenceClients
           })
         }
       }
@@ -330,12 +344,19 @@ async function refreshFromServer(mainWindow: BrowserWindow): Promise<RoomsSnapsh
     rooms: RoomInfo[]
     userAvatars?: UserAvatars
     presence?: PresenceMap
+    presenceClients?: PresenceClients
   }
   latestRooms = data.rooms
   latestUserAvatars = data.userAvatars ?? {}
   latestPresence = data.presence ?? {}
+  latestPresenceClients = data.presenceClients ?? {}
   logEvent('rooms', `refresh manual: ${data.rooms.length} sala(s)`)
-  const snapshot = { rooms: latestRooms, userAvatars: latestUserAvatars, presence: latestPresence }
+  const snapshot: RoomsSnapshot = {
+    rooms: latestRooms,
+    userAvatars: latestUserAvatars,
+    presence: latestPresence,
+    presenceClients: latestPresenceClients
+  }
   if (!mainWindow.isDestroyed()) {
     mainWindow.webContents.send('rooms:update', snapshot)
   }
@@ -404,6 +425,7 @@ export function setupRoomsHandlers(mainWindow: BrowserWindow): void {
     latestRooms = []
     latestUserAvatars = {}
     latestPresence = {}
+    latestPresenceClients = {}
     resolveOpenWaiters()
     logEvent('rooms', 'desconectado (logout)')
   })
@@ -417,7 +439,8 @@ export function setupRoomsHandlers(mainWindow: BrowserWindow): void {
   ipcMain.handle('rooms:list', () => ({
     rooms: latestRooms,
     userAvatars: latestUserAvatars,
-    presence: latestPresence
+    presence: latestPresence,
+    presenceClients: latestPresenceClients
   }))
   ipcMain.handle('rooms:refresh', () => refreshFromServer(mainWindow))
 }

@@ -14,6 +14,11 @@ se esquece metade do que mudou.
 - **Texto pra quem usa o app, não pra quem programa.** O que a pessoa vai
   notar, uma linha cada. Nome de arquivo, de rota e de função ficam no
   `ROADMAP.md`.
+- **Curto e direto (a partir da 1.7.0).** Cada item abre dizendo o que
+  mudou e onde ("Melhoria na tela de…", "Correção no…") e fecha com o
+  ganho pra quem usa, em uma ou duas linhas. Sem número técnico (ms,
+  FPS) e sem explicar o funcionamento. Mudanças da mesma tela viram um
+  item só.
 - Toda mudança entra como 🧪 **teste pendente**. Vira ✅ **OK** depois que
   o usuário testar na prática — e só item ✅ pode ir pra uma versão
   publicada.
@@ -43,24 +48,25 @@ formato novo é a **1.4.1**.
 
 ### Novidades
 
-_(nada ainda)_
+- 🧪 Novidade na lista de amigos, em Membros e no mini perfil: ao lado
+  do "Online" aparece um pequeno ícone que diz de onde a pessoa está
+  conectada, o Windows pelo app ou o globo pelo Prisma Web. Vale no app
+  e no Prisma Web.
 
 ### Melhorias
 
-- 🧪 O preview da sua própria live (e a miniatura da sua webcam) usa o
-  mesmo buffer de 80 ms de quem assiste: você vê a live com a mesma
-  suavidade que o público.
-- 🧪 Na janela de **Iniciar live**, as janelas não trocam mais de lugar
-  enquanto a lista se atualiza: cada uma fica onde apareceu, uma que
-  fecha some sem embaralhar as outras, e uma nova entra no começo da
-  lista.
+- 🧪 Melhoria na exibição da sua live no preview: um pequeno buffer
+  deixa a imagem mais estável e sem tremidas.
+- 🧪 Melhoria na tela de seleção de janelas para transmitir: as janelas
+  não demoram mais para aparecer e não trocam de posição quando a lista
+  se atualiza.
 
 ### Correções
 
-- 🧪 Na janela de **Iniciar live**, a lista de janelas é sempre buscada
-  na hora em que a janela abre: uma janela que você acabou de abrir já
-  aparece, e uma que você fechou já não está mais lá — antes elas podiam
-  demorar alguns segundos pra aparecer ou sumir.
+- 🧪 Correção na lista de membros e de amigos: quem usa o Prisma Web não
+  fica mais sumindo e aparecendo a cada minuto ou dois. Uma queda rápida
+  de conexão também não tira mais ninguém da lista. Vale no app e no
+  Prisma Web.
 
 ---
 
