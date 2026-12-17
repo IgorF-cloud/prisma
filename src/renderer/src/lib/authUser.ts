@@ -38,6 +38,26 @@ export function newLiveAlertsOf(settings: UserSettings): NewLiveAlerts {
 // nowPlaying.ts): com cópias soltas, um campo novo entra em algumas e
 // esquece as outras. O main e o preload mantêm as suas de propósito —
 // descrevem a fronteira de IPC e não importam de dentro do renderer.
+// Voz da live de webcam (2026-12-17, migration 012 do servidor): o
+// microfone (pelo NOME; null = padrão do sistema), a supressão de ruído e
+// o volume de captação (0–100, 50 = o volume original do microfone).
+export interface VoiceSettings {
+  deviceName: string | null
+  noiseSuppression: boolean
+  inputVolume: number
+}
+
+export const DEFAULT_VOICE: VoiceSettings = {
+  deviceName: null,
+  noiseSuppression: true,
+  inputVolume: 50
+}
+
+// O que vale pra esta conta — servidor anterior à 1.2 não manda nada.
+export function voiceOf(user: { voice?: VoiceSettings }): VoiceSettings {
+  return { ...DEFAULT_VOICE, ...(user.voice ?? {}) }
+}
+
 export interface AuthUser {
   id: number
   name: string
@@ -51,4 +71,6 @@ export interface AuthUser {
   // servidor deriva do WebSocket (ver presence.js lá).
   presence: 'available' | 'busy'
   settings: UserSettings
+  // Só nas rotas do próprio usuário (privateUser), como o e-mail.
+  voice?: VoiceSettings
 }

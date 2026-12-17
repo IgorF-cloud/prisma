@@ -23,8 +23,10 @@ import { applyPalette, GIFEncoder, quantize } from 'gifenc'
 // Lado do GIF. Maior que os 96 da foto parada porque é o arquivo que a
 // janela de perfil mostra a 104px; 128 cobre isso sem ficar pesado.
 // Se o resultado passar do teto, tenta de novo menor (ver abaixo).
-const GIF_SIZES = [128, 96]
-const STATIC_SIZE = 96
+// 160 desde 2026-12-17 (pro avatar ampliado do mini perfil); maior que
+// isso pesaria nas listas, onde o mesmo arquivo é baixado por todo mundo.
+const GIF_SIZES = [160, 128, 96]
+const STATIC_SIZE = 256
 
 // Teto do arquivo final. O servidor aceita 4 MB no corpo inteiro (GIF +
 // cópia parada); fica uma folga pra cópia.

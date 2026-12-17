@@ -90,7 +90,17 @@ const api = {
     // Preferências da conta (2026-09-06) — `patch` é parcial, o server
     // faz o merge sobre o que já está salvo (ver auth.ts no main).
     updateSettings: (id: number, patch: Record<string, unknown>) =>
-      ipcRenderer.invoke('auth:updateSettings', id, patch)
+      ipcRenderer.invoke('auth:updateSettings', id, patch),
+    // Voz (2026-12-17) — ver auth.ts no main.
+    updateVoice: (id: number, voice: Record<string, unknown>) =>
+      ipcRenderer.invoke('auth:updateVoice', id, voice)
+  },
+  // Avatar pelo Giphy (2026-12-17) — ver src/main/giphy.ts.
+  giphy: {
+    status: () => ipcRenderer.invoke('giphy:status'),
+    search: (params: { query: string; type: 'gifs' | 'stickers'; offset: number }) =>
+      ipcRenderer.invoke('giphy:search', params),
+    file: (type: 'gifs' | 'stickers', id: string) => ipcRenderer.invoke('giphy:file', type, id)
   },
   // Sobreposição de viewers na tela (2026-09-10). O renderer principal
   // MANDA o estado (`update`); a janela da overlay RECEBE (`onState`).
@@ -211,9 +221,16 @@ const api = {
   // A transmissão da WEBCAM (2026-10-20, item 26) — processo próprio, ao
   // lado do da tela. Ver src/main/webcamCapture.ts.
   webcam: {
-    start: (params: { roomCode: string; whipUrl: string; streamKey: string; deviceName: string }) =>
-      ipcRenderer.invoke('webcam:start', params),
+    start: (params: {
+      roomCode: string
+      whipUrl: string
+      streamKey: string
+      deviceName: string
+      mic?: boolean
+    }) => ipcRenderer.invoke('webcam:start', params),
     stop: () => ipcRenderer.invoke('webcam:stop'),
+    // A voz da webcam (2026-12-17), em blocos de 20 ms — ver webcamCapture.ts.
+    sendMicPcm: (chunk: Float32Array) => ipcRenderer.send('webcam:micPcm', chunk),
     onExited: (callback: (info: { code: number | null; error?: string }) => void) => {
       const listener = (
         _event: Electron.IpcRendererEvent,

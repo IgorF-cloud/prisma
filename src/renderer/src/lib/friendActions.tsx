@@ -2,6 +2,7 @@ import { createContext, useContext } from 'react'
 import { getErrorMessage } from './errors'
 import { Friends } from './useFriends'
 import { NowPlayingInfo } from './nowPlaying'
+import { RoomFeed, RoomInfo } from './useRooms'
 
 type Notify = (message: string, isError?: boolean) => void
 
@@ -80,12 +81,24 @@ export interface FriendsContextValue {
   roomOfHost: (name: string) => CardLiveRoom | null
   // Abre os detalhes de uma sala (o mesmo painel do tile da barra).
   openRoom: (code: string) => void
+  // Desde quando a pessoa tem conta (ISO), pro "Membro desde" do mini
+  // perfil (2026-12-17). null = desconhecido (servidor antigo).
+  memberSinceOf: (id: number) => string | null
+  // Assistir / parar de assistir UMA transmissão da sala, direto do mini
+  // perfil (2026-12-17) — os mesmos do Assistir/Sair da ficha da sala.
+  watchFeed: (code: string, feed: RoomFeed) => void
+  leaveFeed: (code: string, feed: RoomFeed) => void
 }
 
 export interface CardLiveRoom {
   code: string
   game: NowPlayingInfo | null
   viewers: number
+  // A sala inteira e o meu estado nela (2026-12-17): o mini perfil mostra
+  // os cartões de transmissão da ficha da sala (RoomFeedCards).
+  room: RoomInfo
+  watching: boolean
+  hiddenFeeds: Partial<Record<RoomFeed, true>>
 }
 
 export const FriendsContext = createContext<FriendsContextValue | null>(null)

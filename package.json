@@ -23,6 +23,7 @@
   "dependencies": {
     "@electron-toolkit/preload": "^3.0.2",
     "@electron-toolkit/utils": "^4.0.0",
+    "@sapphi-red/web-noise-suppressor": "^0.4.2",
     "dotenv": "^17.4.2",
     "gifenc": "^1.0.3",
     "ws": "^8.21.3"

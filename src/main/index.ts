@@ -5,6 +5,7 @@ import icon from '../../resources/icon.png?asset'
 import { setupAuthHandlers } from './auth'
 import { setupSessionHandlers } from './session'
 import { setupUsersHandlers } from './users'
+import { setupGiphyHandlers } from './giphy'
 import { setupChatHandlers } from './chat'
 import { destroyOverlay, setupOverlayHandlers } from './overlay'
 import { destroyPopin, popinOpenHandler, setupPopinHandlers } from './popin'
@@ -140,6 +141,7 @@ app.whenReady().then(() => {
   setupAuthHandlers()
   setupSessionHandlers()
   setupUsersHandlers()
+  setupGiphyHandlers()
   setupChatHandlers()
   setupOverlayHandlers()
   setupScreenCapture()

@@ -13,7 +13,8 @@ import { deleteIngress, deleteRoom } from './livekit'
 // aqui mexe nele. Os dois só dividem onde o GStreamer está e o ambiente
 // dele.
 //
-// Só vídeo (decisão do usuário). O caminho até o encoder é o mesmo da tela
+// Nasceu só vídeo; desde 2026-12-17 (app 1.7) leva também o microfone,
+// opcional — ver MIC_BRANCH abaixo. O caminho até o encoder é o mesmo da tela
 // — conversão na GPU e `mfh264enc` —, só a ponta muda: no lugar da captura
 // de tela entra o `mfvideosrc` (Media Foundation), e câmera que entrega
 // MJPEG passa antes pelo `jpegdec`. Testado na bancada em 2026-10-20 (ver
@@ -29,6 +30,9 @@ let camRoomCode: string | null = null
 // `camProcess` só é preenchido depois da sondagem, e nesse meio um segundo
 // pedido passaria pela checagem.
 let startInFlight = false
+// A webcam desta vez sobe com microfone — sem isso o PCM que chegar do
+// renderer é descartado (o stdin do processo nem está sendo lido).
+let camHasMic = false
 
 const BITRATE_PEAK_FACTOR = 1.4
 
@@ -165,6 +169,9 @@ interface WebcamStartParams {
   // O nome da câmera como o Windows o chama (ver o rótulo do Chromium,
   // sem o "(vid:pid)" — o renderer já manda limpo).
   deviceName: string
+  // A voz junto (2026-12-17). O áudio NÃO é capturado aqui: chega pronto
+  // do renderer pelo stdin (ver o ramo do microfone em buildArgs).
+  mic?: boolean
 }
 
 function buildArgs(params: WebcamStartParams, probed: ProbedMode): string[] {
@@ -216,13 +223,70 @@ function buildArgs(params: WebcamStartParams, probed: ProbedMode): string[] {
     'queue',
     '!',
     'whip.sink_0',
-    // Só um pad no whipsink: a webcam não tem áudio.
     'whipsink',
     'name=whip',
     `whip-endpoint=${params.whipUrl}`,
-    `auth-token=${params.streamKey}`
+    `auth-token=${params.streamKey}`,
+    ...(params.mic ? MIC_BRANCH : [])
   ]
 }
+
+// ---------------------------------------------------------------------
+// O MICROFONE (2026-12-17, app 1.7)
+//
+// A voz chega PRONTA do renderer — RNNoise, volume e mudo são de lá (ver
+// voiceEngine.ts), porque o `gst-launch` não aceita comando nenhum depois
+// de subir, e mudo/volume precisam mudar no meio da live. O renderer manda
+// blocos de 20 ms de PCM Float32 mono a 48 kHz pelo IPC
+// (`webcam:micPcm`), e este processo os lê do stdin.
+//
+//   fdsrc do-timestamp   cada bloco ganha o horário de CHEGADA no relógio
+//                        do pipeline — é o que alinha a voz com a câmera.
+//   rawaudioparse        bytes -> áudio (o stdin não tem formato).
+//   audiorate            o IPC entrega com uns ms de jitter; dentro da
+//                        tolerância ele refaz os carimbos contínuos, e só
+//                        corrige (silêncio ou descarte de amostras) quando
+//                        a deriva entre o relógio da placa de som e o do
+//                        sistema passa dela. Testado na bancada com jitter
+//                        de até 15 ms: zero descontinuidades no Opus.
+//
+// Opus em mono a 64 kbps com `audio-type=voice` — é fala, e o modo de
+// voz do Opus soa melhor que o genérico nessa faixa.
+// ---------------------------------------------------------------------
+const MIC_BRANCH = [
+  'fdsrc',
+  'fd=0',
+  'do-timestamp=true',
+  'blocksize=3840',
+  '!',
+  'rawaudioparse',
+  'use-sink-caps=false',
+  'format=pcm',
+  'pcm-format=f32le',
+  'sample-rate=48000',
+  'num-channels=1',
+  '!',
+  'audiorate',
+  'tolerance=40000000',
+  '!',
+  'audioconvert',
+  '!',
+  'audioresample',
+  '!',
+  'audio/x-raw,rate=48000,channels=1',
+  '!',
+  'opusenc',
+  'bitrate=64000',
+  'audio-type=voice',
+  'frame-size=20',
+  '!',
+  'rtpopuspay',
+  'pt=97',
+  '!',
+  'queue',
+  '!',
+  'whip.sink_1'
+]
 
 // Mata o processo e espera ele sair. Sem disparar o `webcam:exited`: a
 // morte aqui é pedida.
@@ -275,12 +339,17 @@ export function setupWebcamHandlers(mainWindow: BrowserWindow): void {
         // não há por que repetir o erro.
         logGstreamer(
           `webcam: iniciando ${probed.width}x${probed.height}@${probed.fps} ` +
-            `(${probed.mode.jpeg ? 'MJPEG' : 'cru'}) em "${params.deviceName}", sala ${params.roomCode}`
+            `(${probed.mode.jpeg ? 'MJPEG' : 'cru'}) em "${params.deviceName}", sala ${params.roomCode}` +
+            (params.mic ? ' + microfone' : '')
         )
 
         const child = spawn(exePath, args, { env: gstreamerEnv() })
         camProcess = child
         camRoomCode = params.roomCode
+        camHasMic = params.mic === true
+        // O processo pode morrer com um bloco de voz a caminho: o EPIPE
+        // não pode derrubar o main.
+        child.stdin.on('error', () => undefined)
 
         // Mesmo sinal da tela (ver startPipeline em gstreamerCapture.ts):
         // a linha de PLAYING quer dizer que a câmera abriu e o encoder
@@ -341,6 +410,16 @@ export function setupWebcamHandlers(mainWindow: BrowserWindow): void {
       }
     }
   )
+
+  // A voz, em blocos de 20 ms (ver MIC_BRANCH). `send`, não `invoke`: são
+  // 50 por segundo, e ninguém espera resposta. Fila cheia (o processo
+  // parou de ler) descarta: voz atrasada não serve pra nada.
+  ipcMain.on('webcam:micPcm', (_event, chunk: Float32Array) => {
+    const proc = camProcess
+    if (!proc || !camHasMic || !proc.stdin.writable) return
+    if (proc.stdin.writableLength > 64 * 1024) return
+    proc.stdin.write(Buffer.from(chunk.buffer, chunk.byteOffset, chunk.byteLength))
+  })
 
   ipcMain.handle('webcam:stop', async (): Promise<{ ok: boolean }> => {
     await killCamProcess()

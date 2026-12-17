@@ -41,10 +41,12 @@ formato novo é a **1.4.1**.
 
 ---
 
-## 1.7.0 — em andamento (desde 2026-11-25)
+## 1.7.0 — gerada em 2026-12-17
 
-> Ainda não gerada. Os itens vão entrando aqui enquanto a versão é
-> escrita.
+> Gerada a pedido do usuário em 2026-12-17, com os itens abaixo ainda
+> 🧪 — a marcação ✅ continua sendo do usuário, depois do teste na
+> prática. Foco da versão: **voz na live de webcam** (com supressão de
+> ruído) e **avatar pelo GIPHY**.
 
 ### Novidades
 
@@ -52,8 +54,28 @@ formato novo é a **1.4.1**.
   do "Online" aparece um pequeno ícone que diz de onde a pessoa está
   conectada, o Windows pelo app ou o globo pelo Prisma Web. Vale no app
   e no Prisma Web.
+- 🧪 Novidade na live de webcam: dá pra ligar o microfone na tela de
+  escolha da câmera, com supressão de ruído e um botão de mutar durante
+  a live. Quem assiste ouve a sua voz com volume próprio, separado do
+  som da tela. Vale no app e no Prisma Web.
+- 🧪 Novidade nas Configurações: a seção Voz guarda o seu microfone, a
+  supressão de ruído e o volume de captação na sua conta, e permite
+  testar o microfone antes de usar.
+- 🧪 Novidade no perfil: dá pra escolher o avatar buscando um GIF ou
+  sticker direto no GIPHY, sem precisar baixar nada. Vale no app e no
+  Prisma Web. Nas notas da atualização ela aparece num cartão de
+  destaque próprio, com a marca do GIPHY e o arco-íris animado (já
+  escrito no releaseNotes.ts, que tem um rascunho da 1.7.0).
+- 🧪 Novidade no perfil das pessoas: ao clicar em alguém, abre uma
+  janela no estilo do Meu Perfil, com o avatar grande, a live com botão
+  de assistir, botões novos de amizade (remover pede confirmação) e de
+  fixar, o status com de onde a pessoa está conectada e desde quando
+  ela está no Prisma. Vale no app e no Prisma Web.
 
 ### Melhorias
+
+- 🧪 Melhoria nos avatares: os enviados a partir de agora ficam mais
+  nítidos.
 
 - 🧪 Melhoria na exibição da sua live no preview: um pequeno buffer
   deixa a imagem mais estável e sem tremidas.

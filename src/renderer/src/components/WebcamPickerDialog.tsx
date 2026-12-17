@@ -1,7 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Check, Lock, RefreshCw, Video, VideoOff, X } from 'lucide-react'
+import { AudioLines, Check, Headphones, Lock, Mic, MicOff, RefreshCw, Video, VideoOff, X } from 'lucide-react'
 import { WebcamDevice } from '../lib/useWebcamTransmission'
+import type { VoiceSettings } from '../lib/authUser'
+import type { VoiceInput } from '../lib/voiceEngine'
+import { useVoicePreview } from '../lib/useVoicePreview'
+import MicDeviceSelect from './MicDeviceSelect'
+import MicLevelMeter from './MicLevelMeter'
 
 // A JANELA DE ESCOLHER A WEBCAM (2026-10-20, item 26 do roadmap)
 //
@@ -20,7 +25,12 @@ interface WebcamPickerDialogProps {
   // a privacidade é a da sala — mostrada travada.
   lockedPrivate: boolean | null
   onClose: () => void
-  onPick: (device: WebcamDevice, isPrivate: boolean) => void
+  // `voice` é `null` quando o microfone ficou desligado (2026-12-17).
+  onPick: (device: WebcamDevice, isPrivate: boolean, voice: VoiceInput | null) => void
+  // As configurações de voz da conta, e o aviso de que a pessoa trocou o
+  // microfone aqui — quem grava na conta é o App.
+  voice: VoiceSettings
+  onVoiceDeviceChange: (deviceName: string | null) => void
   // O seletor ÚNICO (2026-10-22) — ver TransmitKindSwitch.
   kindSwitch?: React.ReactNode
   instant?: boolean
@@ -79,8 +89,15 @@ function WebcamPickerDialog({
   kindSwitch = null,
   instant = false,
   initialPrivate = false,
-  onPrivateChange
+  onPrivateChange,
+  voice,
+  onVoiceDeviceChange
 }: WebcamPickerDialogProps): React.JSX.Element {
+  // O MICROFONE (2026-12-17): opcional e DESLIGADO a cada abertura
+  // (pedido do usuário). O dispositivo, o ruído e o volume vêm da conta
+  // (Configurações > Voz); aqui só se escolhe o dispositivo.
+  const [micEnabled, setMicEnabled] = useState(false)
+  const voicePreview = useVoicePreview(micEnabled, voice)
   const [devices, setDevices] = useState<WebcamDevice[]>([])
   const [loading, setLoading] = useState(true)
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -205,7 +222,7 @@ function WebcamPickerDialog({
     // A câmera tem que estar LIVRE quando o GStreamer for abri-la.
     stopPreview()
     saveLastCamera(selected.name)
-    onPick(selected, lockedPrivate ?? isPrivate)
+    onPick(selected, lockedPrivate ?? isPrivate, micEnabled ? voice : null)
   }
 
   return createPortal(
@@ -313,8 +330,66 @@ function WebcamPickerDialog({
                 })}
               </ul>
             )}
+
+            <div className={`webcam-picker-mic${micEnabled ? ' webcam-picker-mic-on' : ''}`}>
+              <label className="webcam-picker-mic-head">
+                <span className="webcam-picker-mic-icon">
+                  {micEnabled ? <Mic size={15} /> : <MicOff size={15} />}
+                </span>
+                <span className="webcam-picker-mic-text">
+                  <span className="webcam-picker-mic-title">Microfone</span>
+                  <span className="webcam-picker-mic-sub">
+                    {micEnabled ? 'Sua voz vai junto com o vídeo' : 'Desligado — só vídeo'}
+                  </span>
+                </span>
+                <input
+                  type="checkbox"
+                  className="private-switch-input"
+                  checked={micEnabled}
+                  onChange={(e) => setMicEnabled(e.target.checked)}
+                />
+                <span className="private-switch-track">
+                  <span className="private-switch-thumb" />
+                </span>
+              </label>
+
+              {micEnabled && (
+                <div className="webcam-picker-mic-body">
+                  <MicDeviceSelect
+                    devices={voicePreview.devices}
+                    value={voice.deviceName}
+                    onChange={onVoiceDeviceChange}
+                  />
+                  {voicePreview.error ? (
+                    <p className="webcam-picker-mic-error">
+                      {voicePreview.error}{' '}
+                      <button type="button" onClick={voicePreview.retry}>
+                        Tentar de novo
+                      </button>
+                    </p>
+                  ) : (
+                    <MicLevelMeter getLevel={voicePreview.level} active={!voicePreview.loading} />
+                  )}
+                  <div className="webcam-picker-mic-meta">
+                    <span
+                      className={`webcam-picker-mic-chip${voice.noiseSuppression ? ' webcam-picker-mic-chip-on' : ''}`}
+                    >
+                      <AudioLines size={11} />
+                      {voice.noiseSuppression ? 'Sem ruído' : 'Ruído livre'}
+                    </span>
+                    <span className="webcam-picker-mic-chip">Volume {voice.inputVolume}%</span>
+                    <span className="webcam-picker-mic-chip" title="Use fone de ouvido para evitar eco">
+                      <Headphones size={11} />
+                      Use fone
+                    </span>
+                  </div>
+                </div>
+              )}
+            </div>
+
             <p className="webcam-picker-hint">
-              Só vídeo, sem áudio. A qualidade é ajustada sozinha ao melhor que a câmera oferece.
+              A qualidade é ajustada sozinha ao melhor que a câmera oferece.
+              {micEnabled && ' Ruído e volume ficam em Configurações › Voz.'}
             </p>
           </div>
         </div>

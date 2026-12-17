@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { getErrorMessage } from './errors'
 import { playSound } from './sounds'
 import { claimHostRoom, releaseHostRoom, teardownTransmission } from './hostRoom'
+import type { VoiceChain, VoiceInput } from './voiceEngine'
 
 // A TRANSMISSÃO DA WEBCAM (2026-10-20, item 26 do roadmap)
 //
@@ -36,8 +37,19 @@ interface UseWebcamTransmissionResult {
   roomOpen: boolean
   device: WebcamDevice | null
   startedAt: number | null
-  start: (device: WebcamDevice, participantName: string, isPrivate: boolean) => Promise<boolean>
+  start: (
+    device: WebcamDevice,
+    participantName: string,
+    isPrivate: boolean,
+    voice?: VoiceInput | null
+  ) => Promise<boolean>
   stop: () => Promise<void>
+  // O MICROFONE (2026-12-17): ligado nesta live, mudo, e o nível pro
+  // medidor do card (lido por quadro, fora do estado do React).
+  micOn: boolean
+  micMuted: boolean
+  setMicMuted: (muted: boolean) => void
+  micLevel: () => number
 }
 
 // O mesmo teto da tela: o pipeline da webcam ainda sonda a câmera antes
@@ -53,6 +65,11 @@ export function useWebcamTransmission(
   const [roomOpen, setRoomOpen] = useState(false)
   const [device, setDevice] = useState<WebcamDevice | null>(null)
   const [startedAt, setStartedAt] = useState<number | null>(null)
+  const [micOn, setMicOn] = useState(false)
+  const [micMuted, setMicMutedState] = useState(false)
+  // A cadeia da voz (ver voiceEngine.ts) — RNNoise, volume e mudo vivem
+  // nela; o GStreamer só recebe o PCM pronto.
+  const voiceRef = useRef<VoiceChain | null>(null)
 
   // Refs pelo mesmo motivo da tela: os handlers do main montam UMA vez e
   // precisam do valor do momento em que o evento chega, e um segundo
@@ -71,7 +88,23 @@ export function useWebcamTransmission(
     settle(ok)
   }
 
+  // Estável: o botão de mudo lê isto a cada quadro.
+  const micLevel = useCallback(() => voiceRef.current?.level() ?? 0, [])
+
+  function closeVoice(): void {
+    voiceRef.current?.close()
+    voiceRef.current = null
+    setMicOn(false)
+    setMicMutedState(false)
+  }
+
+  function setMicMuted(muted: boolean): void {
+    voiceRef.current?.setMuted(muted)
+    if (voiceRef.current) setMicMutedState(muted)
+  }
+
   function resetLocalState(): void {
+    closeVoice()
     activeRef.current = false
     roomCodeRef.current = null
     setStatus('idle')
@@ -117,12 +150,45 @@ export function useWebcamTransmission(
   async function start(
     newDevice: WebcamDevice,
     participantName: string,
-    isPrivate: boolean
+    isPrivate: boolean,
+    voice?: VoiceInput | null
   ): Promise<boolean> {
     if (activeRef.current) return false
     activeRef.current = true
     abortStartRef.current = false
     expectingStopRef.current = false
+
+    // O microfone abre ANTES de tudo: se ele falhar, a live sobe só com
+    // vídeo e um aviso — perder a voz não é motivo pra perder a webcam.
+    // A voz já começa a correr pro main, que descarta até o processo
+    // existir (e o primeiro bloco é o que fecha a negociação do áudio).
+    if (voice) {
+      try {
+        const { openVoiceChain } = await import('./voiceEngine')
+        const chain = await openVoiceChain(voice)
+        if (abortStartRef.current) {
+          chain.close()
+        } else {
+          voiceRef.current = chain
+          chain.onPcm((chunk) => window.api.webcam.sendMicPcm(chunk))
+          // Microfone desconectado no meio: a webcam segue, muda.
+          chain.onEnded(() => {
+            voiceRef.current = null
+            setMicOn(false)
+            setMicMutedState(false)
+            onError?.('O microfone foi desconectado. A webcam continua, sem áudio.')
+          })
+          setMicOn(true)
+          if (chain.fellBackToDefault) {
+            onError?.('O microfone salvo não está nesta máquina. Usando o padrão do sistema.')
+          }
+        }
+      } catch (err) {
+        const { micErrorMessage } = await import('./voiceEngine')
+        onError?.(`${micErrorMessage(err)} A webcam vai sem áudio.`)
+      }
+    }
+    const withMic = voiceRef.current !== null
 
     const { code, attaching } = claimHostRoom('cam', isPrivate)
     roomCodeRef.current = code
@@ -161,7 +227,8 @@ export function useWebcamTransmission(
           roomCode: code,
           whipUrl: url,
           streamKey,
-          deviceName: newDevice.name
+          deviceName: newDevice.name,
+          mic: withMic
         })
         if (!result.ok) {
           resolverEspera(false)
@@ -199,6 +266,7 @@ export function useWebcamTransmission(
     if (launchRef.current) await launchRef.current.catch(() => undefined)
 
     await window.api.webcam.stop()
+    closeVoice()
     const { lastOne } = releaseHostRoom('cam')
     if (code) await teardownTransmission(code, 'cam', lastOne)
 
@@ -214,6 +282,10 @@ export function useWebcamTransmission(
     device,
     startedAt,
     start,
-    stop
+    stop,
+    micOn,
+    micMuted,
+    setMicMuted,
+    micLevel
   }
 }

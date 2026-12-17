@@ -29,9 +29,13 @@ export const DEFAULT_VIEWER_VOLUME: ViewerVolume = { volume: 1, muted: false }
 // gravado por outra versão do app. Um `volume` fora de 0..1 (ou NaN) iria
 // direto pro `HTMLAudioElement.volume`, que lança exceção — e a exceção
 // cairia no meio do attach da track, deixando a live sem áudio nenhum.
-export function loadLastViewerVolume(): ViewerVolume {
+// A voz da WEBCAM (2026-12-17) tem volume próprio, guardado à parte —
+// quem abaixa o jogo não quer abaixar junto a voz de quem joga.
+export const CAM_VOLUME_KEY = 'prisma:last-cam-volume'
+
+export function loadLastViewerVolume(key: string = STORAGE_KEY): ViewerVolume {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY)
+    const raw = localStorage.getItem(key)
     if (!raw) return DEFAULT_VIEWER_VOLUME
 
     const saved = JSON.parse(raw) as Partial<ViewerVolume>
@@ -55,9 +59,9 @@ export function loadLastViewerVolume(): ViewerVolume {
   }
 }
 
-export function saveLastViewerVolume(value: ViewerVolume): void {
+export function saveLastViewerVolume(value: ViewerVolume, key: string = STORAGE_KEY): void {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(value))
+    localStorage.setItem(key, JSON.stringify(value))
   } catch (err) {
     // Gravar é conveniência: se falhar, o volume DESTA live continua
     // valendo normalmente e só a próxima abre no padrão.

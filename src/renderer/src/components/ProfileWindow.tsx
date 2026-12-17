@@ -7,9 +7,12 @@ import {
   KeyRound,
   Lock,
   Pencil,
+  Upload,
   UserRound,
   X
 } from 'lucide-react'
+import GiphyPickerDialog, { type GiphyApi } from './GiphyPickerDialog'
+import { GiphyMark } from './GiphyLogo'
 import { hasInvalidUsernameChars, isValidUsername, USERNAME_ERROR_MESSAGE } from '../lib/username'
 import { getErrorMessage } from '../lib/errors'
 import { compressImageToAvatarWebp, customAvatarUrl } from '../lib/avatar'
@@ -28,6 +31,17 @@ interface ProfileWindowProps {
   // falhou (ver `auth:resetOwnPassword` no main) — aí a sessão desta
   // janela já foi revogada pelo servidor e não há o que salvar.
   onLogout: () => void
+}
+
+// O Giphy pelo main (a chave fica no servidor — ver src/main/giphy.ts).
+// Fora do componente pra ter identidade estável (a janela busca de novo
+// quando a `api` muda).
+const giphyApi: GiphyApi = {
+  search: (params) => window.api.giphy.search(params),
+  file: async (type, id) =>
+    new Blob([(await window.api.giphy.file(type, id)) as Uint8Array<ArrayBuffer>], {
+      type: 'image/gif'
+    })
 }
 
 // GIF entra desde 2026-10-19 — ver lib/avatarGif.ts.
@@ -61,7 +75,21 @@ function ProfileWindow({
   const [avatarSaving, setAvatarSaving] = useState(false)
   const [avatarError, setAvatarError] = useState<string | null>(null)
   const [passwordOpen, setPasswordOpen] = useState(false)
+  // O avatar pelo Giphy (2026-12-17). A opção só aparece se o servidor
+  // tem a chave (servidor antigo, ou sem chave: some, sem erro).
+  const [giphyEnabled, setGiphyEnabled] = useState(false)
+  const [giphyOpen, setGiphyOpen] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    void window.api.giphy.status().then((enabled) => {
+      if (!cancelled) setGiphyEnabled(enabled)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   const nameInvalid = hasInvalidUsernameChars(name)
 
@@ -70,7 +98,7 @@ function ProfileWindow({
   // edição em vez de jogar fora a janela inteira.
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent): void {
-      if (event.key !== 'Escape' || passwordOpen) return
+      if (event.key !== 'Escape' || passwordOpen || giphyOpen) return
       if (editingName) {
         setEditingName(false)
         setNameError(null)
@@ -80,7 +108,7 @@ function ProfileWindow({
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [passwordOpen, editingName, onClose])
+  }, [passwordOpen, giphyOpen, editingName, onClose])
 
   function startEditingName(): void {
     setName(user.name)
@@ -134,7 +162,13 @@ function ProfileWindow({
     const file = event.target.files?.[0]
     event.target.value = ''
     if (!file) return
+    await uploadAvatarFile(file)
+  }
 
+  // O MESMO caminho pro arquivo do computador e pro GIF do Giphy
+  // (2026-12-17): o do Giphy chega como um File como outro qualquer, e
+  // passa pela mesma redução (avatarGif.ts). `true` = deu certo.
+  async function uploadAvatarFile(file: File): Promise<boolean> {
     const gif = isGifFile(file)
     setAvatarError(null)
     setAvatarSaving(true)
@@ -153,10 +187,12 @@ function ProfileWindow({
         : await window.api.auth.uploadAvatar(user.id, await compressImageToAvatarWebp(file))
       onUserUpdate(updated)
       onNotify('Foto de perfil atualizada.', false, { durationMs: 1500 })
+      return true
     } catch (err) {
       const message = getErrorMessage(err, 'Não foi possível atualizar a foto de perfil')
       setAvatarError(message)
       onNotify(message, true)
+      return false
     } finally {
       setAvatarSaving(false)
     }
@@ -247,12 +283,9 @@ function ProfileWindow({
           <section className="profile-window-section">
             <h3 className="profile-window-section-title">Informações da conta</h3>
 
-            <button
-              type="button"
-              className="profile-field profile-field-clickable"
-              onClick={pickAvatar}
-              disabled={avatarSaving}
-            >
+            {/* Duas origens (2026-12-17): o arquivo do computador, como
+                sempre, e a busca no GIPHY — com a marca deles no botão. */}
+            <div className="profile-field profile-field-avatar">
               <span className="profile-field-icon">
                 <ImagePlay size={16} />
               </span>
@@ -268,13 +301,35 @@ function ProfileWindow({
                         : 'Sem foto (usando a padrão)'}
                 </span>
                 <span className="profile-field-hint">
-                  Clique aqui para editar o seu avatar · JPG, PNG ou GIF
+                  {giphyEnabled
+                    ? 'JPG, PNG ou GIF do computador, ou um GIF animado do GIPHY'
+                    : 'JPG, PNG ou GIF do computador'}
                 </span>
               </span>
-              <span className="profile-field-action">
-                <Pencil size={14} />
+              <span className="profile-avatar-actions">
+                <button
+                  type="button"
+                  className="profile-avatar-source"
+                  onClick={pickAvatar}
+                  disabled={avatarSaving}
+                >
+                  <Upload size={13} />
+                  Do computador
+                </button>
+                {giphyEnabled && (
+                  <button
+                    type="button"
+                    className="giphy-launch"
+                    onClick={() => setGiphyOpen(true)}
+                    disabled={avatarSaving}
+                    aria-label="Buscar no GIPHY"
+                  >
+                    <GiphyMark size={14} />
+                    <span className="giphy-launch-text">GIPHY</span>
+                  </button>
+                )}
               </span>
-            </button>
+            </div>
             {avatarError && <p className="auth-error profile-field-error">{avatarError}</p>}
 
             {editingName ? (
@@ -391,6 +446,14 @@ function ProfileWindow({
           </section>
         </div>
       </div>
+
+      {giphyOpen && (
+        <GiphyPickerDialog
+          api={giphyApi}
+          onClose={() => setGiphyOpen(false)}
+          onPick={uploadAvatarFile}
+        />
+      )}
 
       {passwordOpen && (
         <ChangePasswordDialog

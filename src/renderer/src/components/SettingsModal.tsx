@@ -3,6 +3,7 @@ import { Bell, BellOff, Check, Globe, Loader2, MonitorPlay, Settings, TriangleAl
 import type { LucideIcon } from 'lucide-react'
 import { getErrorMessage } from '../lib/errors'
 import { AuthUser, NewLiveAlerts, UserSettings, newLiveAlertsOf } from '../lib/authUser'
+import VoiceSettingsSection, { type VoiceSaveState } from './VoiceSettingsSection'
 
 const NEW_LIVE_ALERT_CHOICES: {
   value: NewLiveAlerts
@@ -57,6 +58,20 @@ function SettingsModal({ user, onClose, onUserUpdate }: SettingsModalProps): JSX
   // Uma função pra qualquer preferência (2026-09-10, quando a segunda
   // apareceu): antes era específica do alerta de som, e duplicá-la
   // significaria duplicar também o rollback e o tratamento de erro.
+  // A seção de Voz (2026-12-17) salva pelo caminho dela (PUT /voice), e
+  // conta aqui só pro rodapé dizer "Salvando…/Salvo" igual às outras.
+  function onVoiceSaveState(state: VoiceSaveState): void {
+    if (state === 'saving') {
+      setError(null)
+      setSaved(false)
+      setSaving(true)
+      return
+    }
+    setSaving(false)
+    if (state === 'saved') setSaved(true)
+    else setError(state.error)
+  }
+
   async function saveSettings(patch: Partial<UserSettings>): Promise<void> {
     if (saving) return
     const previous = user.settings
@@ -207,6 +222,12 @@ function SettingsModal({ user, onClose, onUserUpdate }: SettingsModalProps): JSX
               </div>
             </div>
           </section>
+
+          <VoiceSettingsSection
+            user={user}
+            onUserUpdate={onUserUpdate}
+            onSaveState={onVoiceSaveState}
+          />
 
           {error && <p className="auth-error">{error}</p>}
         </div>

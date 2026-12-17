@@ -38,6 +38,20 @@ export interface ReleaseSection {
   items: string[]
 }
 
+// Um DESTAQUE (2026-12-17, pedido do usuário): um cartão próprio, acima
+// das seções, pra novidade que merece mais que uma linha. Cada `brand`
+// tem o seu desenho em ReleaseNotesModal.tsx — por enquanto só o GIPHY,
+// com a marca e o arco-íris deles. A novidade em destaque NÃO se repete
+// na lista de Novidades.
+export interface ReleaseSpotlight {
+  brand: 'giphy'
+  // Mostrado seguido da marca: "Escolha o seu avatar no [GIPHY]".
+  title: string
+  text: string
+  // Chips curtos embaixo do texto.
+  tags?: string[]
+}
+
 export interface ReleaseNote {
   // Igual ao `version` do package.json, sem o "v" — é por ele que a
   // versão instalada é encontrada aqui dentro.
@@ -48,6 +62,7 @@ export interface ReleaseNote {
   // Uma frase sobre o conjunto, mostrada abaixo do número. Serve pra
   // quem só vai ler essa linha.
   summary: string
+  spotlights?: ReleaseSpotlight[]
   // Só as seções que TÊM conteúdo. Uma seção vazia não entra — a janela
   // não desenha título sem itens embaixo.
   sections: ReleaseSection[]
@@ -57,6 +72,44 @@ export interface ReleaseNote {
 // lateral, e a primeira é a que a janela abre quando não há outra
 // escolha.
 export const RELEASE_NOTES: ReleaseNote[] = [
+  {
+    version: '1.7.0',
+    date: '2026-12-17',
+    summary: 'A sua webcam agora tem voz, e o seu avatar pode vir direto do GIPHY.',
+    spotlights: [
+      {
+        brand: 'giphy',
+        title: 'Escolha o seu avatar no',
+        text: 'Busque entre milhões de GIFs e stickers sem sair do Prisma, veja como fica no círculo do avatar e aplique com um clique. No app e no Prisma Web.',
+        tags: ['GIFs animados', 'Stickers', 'Sem conteúdo adulto']
+      }
+    ],
+    sections: [
+      {
+        kind: 'novidades',
+        items: [
+          'Microfone na live de webcam, com supressão de ruído e botão de mutar. Quem assiste ouve a sua voz com volume próprio, separado do som da tela.',
+          'Nova seção Voz nas Configurações: escolha o microfone, ligue a supressão de ruído, ajuste o volume e teste antes de usar.',
+          'Perfil das pessoas renovado: abre numa janela no estilo do Meu Perfil, com o avatar grande, a live com botão de assistir, botões novos de amizade e de fixar, e desde quando a pessoa está no Prisma.',
+          'Ao lado do "Online" aparece de onde a pessoa está conectada: o app no Windows ou o Prisma Web.'
+        ]
+      },
+      {
+        kind: 'melhorias',
+        items: [
+          'Melhoria na exibição da sua live no preview, com a imagem mais estável.',
+          'Melhoria na tela de seleção de janelas: elas aparecem mais rápido e não trocam de lugar quando a lista se atualiza.',
+          'Os avatares enviados a partir de agora ficam mais nítidos.'
+        ]
+      },
+      {
+        kind: 'correcoes',
+        items: [
+          'Quem usa o Prisma Web não fica mais sumindo e aparecendo na lista de membros e de amigos.'
+        ]
+      }
+    ]
+  },
   {
     version: '1.6.0',
     date: '2026-11-04',
@@ -323,8 +376,7 @@ export function unseenReleases(lastSeen: string | null, installed: string): stri
   if (!lastSeen) return findRelease(installed) ? [installed] : []
   return RELEASE_NOTES.filter(
     (note) =>
-      compareVersions(note.version, lastSeen) > 0 &&
-      compareVersions(note.version, installed) <= 0
+      compareVersions(note.version, lastSeen) > 0 && compareVersions(note.version, installed) <= 0
   ).map((note) => note.version)
 }
 

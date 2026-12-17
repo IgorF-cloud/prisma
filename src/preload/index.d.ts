@@ -30,6 +30,21 @@ interface UserSettings {
   showViewersOverlay: boolean
 }
 
+interface VoiceSettings {
+  deviceName: string | null
+  noiseSuppression: boolean
+  inputVolume: number
+}
+
+interface GiphyItem {
+  id: string
+  title: string
+  width: number
+  height: number
+  preview: string
+  still: string
+}
+
 interface AuthUser {
   id: number
   name: string
@@ -40,6 +55,7 @@ interface AuthUser {
   // Preferencia de presenca (item 11). Duplicada aqui pelo mesmo motivo
   // do resto deste tipo: a fronteira de IPC nao importa do renderer.
   presence: 'available' | 'busy'
+  voice?: VoiceSettings
 }
 
 interface CaptureSource {
@@ -87,6 +103,8 @@ interface DirectoryUser {
   avatar: AvatarRef | null
   settings: UserSettings
   presence: 'available' | 'busy'
+  // ISO. Servidor antigo não manda (2026-12-17).
+  memberSince?: string | null
 }
 
 // As minhas relações (2026-10-21): amigos, pedidos que recebi e pedidos
@@ -185,6 +203,17 @@ interface Api {
       gifBytes: Uint8Array
     ) => Promise<AuthUser>
     updateSettings: (id: number, patch: Partial<UserSettings>) => Promise<AuthUser>
+    updateVoice: (id: number, voice: VoiceSettings) => Promise<AuthUser>
+  }
+  // Avatar pelo Giphy (2026-12-17) — ver src/main/giphy.ts.
+  giphy: {
+    status: () => Promise<boolean>
+    search: (params: {
+      query: string
+      type: 'gifs' | 'stickers'
+      offset: number
+    }) => Promise<{ items: GiphyItem[]; nextOffset: number; hasMore: boolean }>
+    file: (type: 'gifs' | 'stickers', id: string) => Promise<Uint8Array>
   }
   overlay: {
     update: (state: {
@@ -282,7 +311,11 @@ interface Api {
       whipUrl: string
       streamKey: string
       deviceName: string
+      // Com microfone (2026-12-17): a voz vem por `sendMicPcm`.
+      mic?: boolean
     }) => Promise<{ ok: boolean; error?: string }>
+    // Um bloco de 20 ms de voz já tratada (ver voiceEngine.ts).
+    sendMicPcm: (chunk: Float32Array) => void
     stop: () => Promise<{ ok: boolean }>
     onExited: (callback: (info: { code: number | null; error?: string }) => void) => () => void
     onPlaying: (callback: (info: { roomCode: string }) => void) => () => void

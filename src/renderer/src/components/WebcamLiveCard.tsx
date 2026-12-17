@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Square, Video } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Mic, MicOff, Square, Video } from 'lucide-react'
 import { WebcamStatus } from '../lib/useWebcamTransmission'
 import LiveTimer from './LiveTimer'
 import MarqueeText from './MarqueeText'
@@ -11,6 +11,57 @@ interface WebcamLiveCardProps {
   startedAt: number | null
   attachVideo: (element: HTMLVideoElement | null) => void
   onStop: () => void
+  // O microfone da live (2026-12-17). Ausente = webcam só com vídeo.
+  mic?: WebcamMicControls | null
+}
+
+export interface WebcamMicControls {
+  muted: boolean
+  onToggleMute: () => void
+  getLevel: () => number
+}
+
+// O botão de mudo do microfone. Aberto, ele "respira" com a voz: um anel
+// verde que cresce com o nível — a pessoa vê que está sendo ouvida sem
+// precisar de um medidor no rodapé. O nível é lido por quadro e vai
+// direto pra uma variável CSS (sem passar pelo estado do React).
+function MicMuteButton({ mic }: { mic: WebcamMicControls }): React.JSX.Element {
+  const ref = useRef<HTMLButtonElement | null>(null)
+  const { muted, getLevel } = mic
+
+  useEffect(() => {
+    const button = ref.current
+    if (!button) return
+    if (muted) {
+      button.style.setProperty('--mic-level', '0')
+      return
+    }
+    let frame = 0
+    let shown = 0
+    function paint(): void {
+      const level = getLevel()
+      shown = level > shown ? level : Math.max(level, shown - 0.04)
+      button?.style.setProperty('--mic-level', shown.toFixed(3))
+      frame = requestAnimationFrame(paint)
+    }
+    frame = requestAnimationFrame(paint)
+    return () => cancelAnimationFrame(frame)
+  }, [muted, getLevel])
+
+  return (
+    <Tooltip label={muted ? 'Ativar microfone' : 'Silenciar microfone'} placement="top-end">
+      <button
+        ref={ref}
+        type="button"
+        className={`ml-tile-icon-button ml-tile-mic${muted ? ' ml-tile-mic-muted' : ''}`}
+        onClick={mic.onToggleMute}
+        aria-label={muted ? 'Ativar o microfone' : 'Silenciar o microfone'}
+        aria-pressed={muted}
+      >
+        {muted ? <MicOff size={13} /> : <Mic size={13} />}
+      </button>
+    </Tooltip>
+  )
 }
 
 // O TILE DO VÍDEO no rodapé da minha live (etapa 4; redesenhado em
@@ -26,7 +77,8 @@ function WebcamLiveCard({
   deviceName,
   startedAt,
   attachVideo,
-  onStop
+  onStop,
+  mic = null
 }: WebcamLiveCardProps): React.JSX.Element {
   const [hasVideo, setHasVideo] = useState(false)
 
@@ -42,8 +94,8 @@ function WebcamLiveCard({
   return (
     <div className="ml-tile ml-tile-cam">
       <div className={`ml-tile-thumb${hasVideo ? '' : ' ml-tile-thumb-waiting'}`}>
-        {/* muted: a webcam não tem áudio, mas o autoplay do Chromium só é
-            garantido com o vídeo mudo. */}
+        {/* muted: o autoplay do Chromium só é garantido com o vídeo mudo —
+            e a própria voz não pode voltar pro host. */}
         <video
           ref={attachVideo}
           autoPlay
@@ -68,6 +120,7 @@ function WebcamLiveCard({
       </div>
 
       <div className="ml-tile-actions">
+        {mic && <MicMuteButton mic={mic} />}
         <Tooltip label="Parar Transmissão" placement="top-end">
           <button
             type="button"

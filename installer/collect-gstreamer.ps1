@@ -87,6 +87,11 @@ $PIPELINE_PLUGINS = @(
     # Este e o jpegdec, pra webcam USB que so entrega 1080p30 em MJPEG.
     # A conversao dele pro encoder e o d3d11upload/d3d11convert (gstd3d11).
     'gstjpeg.dll'             # jpegdec
+    # Microfone da webcam (2026-12-17): a voz chega JA TRATADA pelo stdin
+    # (fdsrc, no coreelements) — ruido, volume e mudo sao do app, ver
+    # voiceEngine.ts. Aqui so vira audio com relogio e vai pro Opus.
+    'gstrawparse.dll'         # rawaudioparse
+    'gstaudiorate.dll'        # audiorate
 )
 
 # ⚠️ NAO APARECEM EM IMPORT TABLE NENHUMA. O whipsink cria um webrtcbin

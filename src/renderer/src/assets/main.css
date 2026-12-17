@@ -3468,6 +3468,11 @@ code {
   vertical-align: -2px;
 }
 
+.platform-badge .tooltip-anchor {
+  align-items: center;
+  gap: 3px;
+}
+
 .platform-badge-icon {
   display: inline-flex;
   align-items: center;
@@ -8153,243 +8158,6 @@ body.overlay-window #root {
 
 /* --------------------------------------------------------------- ficha */
 
-/* `fixed` porque o componente e um portal no <body> (ver
-   UserCardPopover.tsx): as listas rolam por dentro de paineis com
-   `overflow`, que recortariam qualquer caixa posicionada la dentro.
-
-   `top`/`left` NAO aparecem aqui: sao escritos pelo proprio componente
-   depois de medir a caixa.
-
-   O MINI PERFIL (redesenho de 2026-10-21, pedido do usuario): o desenho
-   da janela de Perfil em miniatura — capa em degrade com a foto borrada,
-   o avatar meio dentro dela, as acoes em botoes de vidro no canto e, se
-   a pessoa estiver ao vivo, um tile da live com "Ver". */
-.user-card {
-  position: fixed;
-  z-index: 960;
-  display: flex;
-  flex-direction: column;
-  width: 272px;
-  border-radius: 16px;
-  border: 1px solid var(--app-chrome-border);
-  background-color: var(--ev-c-black-mute);
-  box-shadow:
-    0 24px 60px -12px rgba(0, 0, 0, 0.75),
-    0 0 0 1px rgba(167, 139, 250, 0.06);
-  overflow: hidden;
-  cursor: default;
-  animation: user-card-in 0.16s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
-@keyframes user-card-in {
-  from {
-    opacity: 0;
-    transform: translateY(4px) scale(0.97);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-/* A capa: o mesmo degrade da janela de Perfil, mais baixo. */
-.user-card-cover {
-  position: relative;
-  height: 76px;
-  flex-shrink: 0;
-  background:
-    radial-gradient(70% 140% at 0% 0%, rgba(139, 92, 246, 0.7), transparent 62%),
-    radial-gradient(60% 140% at 100% 10%, rgba(79, 70, 229, 0.6), transparent 60%),
-    linear-gradient(135deg, #2a1f4d, #17142a);
-  overflow: hidden;
-}
-
-/* Pontilhado fino + o degrade pro fundo do card no pe, que "assenta" o
-   avatar que fica metade dentro, metade fora. */
-.user-card-cover::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(180deg, transparent 35%, rgba(40, 40, 40, 0.9)),
-    radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px) 0 0 / 12px 12px;
-  pointer-events: none;
-}
-
-/* A propria foto da pessoa, borrada — a capa muda de cor com o avatar. */
-.user-card-cover-photo {
-  position: absolute;
-  inset: -30px;
-  width: calc(100% + 60px);
-  height: calc(100% + 60px);
-  object-fit: cover;
-  filter: blur(22px) saturate(1.4);
-  opacity: 0.55;
-  mix-blend-mode: screen;
-}
-
-/* As acoes no canto superior direito: botoes redondos com fundo PRETO
-   translucido (pedido do usuario, 2026-10-21) — sobre a capa, que muda
-   de cor com o avatar da pessoa, o vidro claro de antes sumia em fotos
-   claras. O preto destaca em qualquer capa; a cor de cada acao vai no
-   icone (preenchido) e na borda. */
-.user-card-actions {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  z-index: 1;
-  display: flex;
-  gap: 6px;
-}
-
-.user-card-action {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  padding: 0;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background-color: rgba(8, 6, 14, 0.72);
-  backdrop-filter: blur(8px);
-  box-shadow: 0 4px 12px -4px rgba(0, 0, 0, 0.6);
-  color: #fff;
-  cursor: pointer;
-  transition:
-    background-color 0.15s ease,
-    border-color 0.15s ease,
-    color 0.15s ease,
-    transform 0.15s ease;
-}
-
-.user-card-action:hover:not(:disabled) {
-  background-color: rgba(8, 6, 14, 0.9);
-  border-color: rgba(255, 255, 255, 0.3);
-}
-
-.user-card-action:active:not(:disabled) {
-  transform: scale(0.92);
-}
-
-.user-card-action:disabled {
-  opacity: 0.55;
-  cursor: default;
-}
-
-.user-card-action:focus-visible {
-  outline: 2px solid rgba(167, 139, 250, 0.7);
-  outline-offset: 1px;
-}
-
-/* Fixado: o alfinete roxo, com a borda roxa. */
-.user-card-action-on,
-.user-card-action-on:hover:not(:disabled) {
-  border-color: rgba(167, 139, 250, 0.7);
-  color: var(--accent);
-}
-
-/* Adicionar amigo: o roxo claro do app no icone e na borda. */
-.user-card-action-add {
-  border-color: rgba(167, 139, 250, 0.55);
-  color: #c4b5fd;
-}
-
-.user-card-action-add:hover:not(:disabled) {
-  border-color: var(--accent);
-  color: #ede9fe;
-}
-
-/* Pedido enviado: o relogio ambar; no hover avisa que o clique cancela. */
-.user-card-action-pending {
-  border-color: rgba(251, 191, 36, 0.45);
-  color: #fbbf24;
-}
-
-.user-card-action-pending:hover:not(:disabled) {
-  border-color: rgba(248, 113, 113, 0.7);
-  color: var(--color-danger);
-}
-
-/* Ja e amigo: o "remover" em vermelho, como o usuario pediu. */
-.user-card-action-remove {
-  border-color: rgba(248, 113, 113, 0.5);
-  color: var(--color-danger);
-}
-
-.user-card-action-remove:hover:not(:disabled) {
-  border-color: var(--color-danger);
-  color: #fca5a5;
-}
-
-/* A identidade: o avatar sobe pra dentro da capa. */
-.user-card-identity {
-  position: relative;
-  z-index: 1;
-  padding: 0 16px;
-  margin-top: -40px;
-}
-
-.user-card-avatar-wrapper {
-  position: relative;
-  display: inline-block;
-  line-height: 0;
-}
-
-/* Borda na cor do FUNDO do card (o recorte) e, por fora, o anel roxo
-   com o brilho — o avatar da janela de Perfil em miniatura. */
-.user-card-avatar {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 76px;
-  height: 76px;
-  border-radius: 999px;
-  border: 4px solid var(--ev-c-black-mute);
-  background-color: var(--ev-c-black-mute);
-  box-shadow:
-    0 0 0 2px rgba(167, 139, 250, 0.7),
-    0 10px 26px -8px rgba(124, 58, 237, 0.6);
-  overflow: hidden;
-}
-
-.user-card-avatar .user-avatar-photo,
-.user-card-avatar .user-avatar-fallback {
-  border-radius: 999px;
-}
-
-.user-card-status-dot {
-  width: 18px;
-  height: 18px;
-  right: 2px;
-  bottom: 2px;
-  border-width: 3px;
-  border-color: var(--ev-c-black-mute);
-}
-
-.user-card-body {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 10px 16px 16px;
-}
-
-.user-card-name {
-  max-width: 100%;
-  font-size: 16px;
-  font-weight: 700;
-  color: var(--ev-c-text-1);
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.user-card-meta {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-}
 
 .user-card-presence {
   font-size: 12px;
@@ -8427,139 +8195,6 @@ body.overlay-window #root {
   color: #fbbf24;
 }
 
-/* Pedido recebido: a resposta, com texto, no corpo. */
-.user-card-request {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 12px;
-  padding: 10px;
-  border-radius: 12px;
-  background-color: rgba(251, 191, 36, 0.06);
-  box-shadow: inset 0 0 0 1px rgba(251, 191, 36, 0.16);
-}
-
-.user-card-request-text {
-  font-size: 11.5px;
-  color: var(--ev-c-text-2);
-}
-
-.user-card-request-buttons {
-  display: flex;
-  gap: 6px;
-}
-
-.user-card-request-accept,
-.user-card-request-decline {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  flex: 1;
-  height: 30px;
-  border: none;
-  border-radius: 8px;
-  font: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  transition:
-    background-color 0.15s ease,
-    filter 0.15s ease,
-    transform 0.15s ease;
-}
-
-.user-card-request-accept {
-  background: linear-gradient(135deg, #a78bfa, #8b5cf6);
-  color: #fff;
-}
-
-.user-card-request-accept:hover:not(:disabled) {
-  filter: brightness(1.1);
-}
-
-.user-card-request-decline {
-  background-color: rgba(255, 255, 255, 0.07);
-  color: var(--ev-c-text-1);
-}
-
-.user-card-request-decline:hover:not(:disabled) {
-  background-color: rgba(248, 113, 113, 0.15);
-  color: var(--color-danger);
-}
-
-.user-card-request-accept:active:not(:disabled),
-.user-card-request-decline:active:not(:disabled) {
-  transform: scale(0.97);
-}
-
-.user-card-request-accept:disabled,
-.user-card-request-decline:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
-
-/* A SALA ABERTA da pessoa (genérico desde 2026-10-23, pedido do usuário —
-   no desenho do alerta de live nova): o ícone de "no ar", "Ao vivo agora",
-   "Sala de X" e o "Ver". Fundo com o brilho verde vindo da esquerda,
-   borda fina verde. */
-.user-card-live {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: 12px;
-  padding: 9px;
-  border-radius: 14px;
-  background:
-    radial-gradient(120% 140% at 0% 50%, rgba(74, 222, 128, 0.12), transparent 60%),
-    rgba(255, 255, 255, 0.03);
-  box-shadow: inset 0 0 0 1px rgba(74, 222, 128, 0.22);
-}
-
-.user-card-live-icon {
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 10px;
-  background:
-    linear-gradient(145deg, rgba(74, 222, 128, 0.22), rgba(34, 197, 94, 0.08));
-  box-shadow: inset 0 0 0 1px rgba(74, 222, 128, 0.25);
-  color: var(--color-live);
-}
-
-.user-card-live-text {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  flex: 1;
-  min-width: 0;
-}
-
-/* O mesmo "AO VIVO AGORA" do alerta (`.live-alert-eyebrow`). */
-.user-card-live-eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 9.5px;
-  font-weight: 800;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  color: var(--color-live);
-}
-
-.user-card-live-dot {
-  flex-shrink: 0;
-  width: 6px;
-  height: 6px;
-  border-radius: 999px;
-  background-color: var(--color-live);
-  box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.6);
-  animation: user-card-live-pulse 1.8s ease-out infinite;
-}
 
 @keyframes user-card-live-pulse {
   0% {
@@ -8573,49 +8208,9 @@ body.overlay-window #root {
   }
 }
 
-.user-card-live-title {
-  font-size: 12.5px;
-  color: var(--ev-c-text-2);
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.user-card-live-title strong {
-  font-weight: 700;
-  color: #fff;
-}
-
-/* O "Ver": a pilula verde do ao vivo, com brilho. */
-.user-card-live-button {
-  flex-shrink: 0;
-  height: 30px;
-  padding: 0 14px;
-  border: none;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #4ade80, #22c55e);
-  color: #0d1f13;
-  font: inherit;
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-  box-shadow: 0 6px 16px -6px rgba(34, 197, 94, 0.8);
-  transition:
-    filter 0.15s ease,
-    transform 0.15s ease;
-}
-
-.user-card-live-button:hover {
-  filter: brightness(1.08);
-}
-
-.user-card-live-button:active {
-  transform: scale(0.96);
-}
 
 @media (prefers-reduced-motion: reduce) {
-  .user-card,
-  .user-card-live-dot {
+  .user-profile-live-dot {
     animation: none;
   }
 }
@@ -12182,4 +11777,1855 @@ body.overlay-window #root {
   .profile-live-tag-dot {
     animation: none;
   }
+}
+
+/* =====================================================================
+   VOZ (2026-12-17, app 1.7) — o microfone da live de webcam.
+
+   Peças compartilhadas pela janela da webcam e pela seção Voz das
+   Configurações: o medidor de nível, o seletor de microfone, o controle
+   de volume e o teste. Mesma linguagem do resto: cartão translúcido,
+   acento roxo, e as cores de áudio de sempre no medidor (verde, âmbar,
+   vermelho no topo).
+   ===================================================================== */
+
+/* --- O medidor ------------------------------------------------------- */
+.mic-meter {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
+  height: 14px;
+}
+
+.mic-meter-compact {
+  gap: 2px;
+  height: 10px;
+}
+
+.mic-meter-cell {
+  flex: 1;
+  height: 100%;
+  border-radius: 3px;
+  background-color: rgba(255, 255, 255, 0.07);
+  transition:
+    background-color 0.06s linear,
+    box-shadow 0.06s linear;
+}
+
+.mic-meter-ok.mic-meter-on {
+  background-color: #4ade80;
+  box-shadow: 0 0 6px rgba(74, 222, 128, 0.45);
+}
+
+.mic-meter-warm.mic-meter-on {
+  background-color: #fbbf24;
+  box-shadow: 0 0 6px rgba(251, 191, 36, 0.45);
+}
+
+.mic-meter-hot.mic-meter-on {
+  background-color: #f87171;
+  box-shadow: 0 0 6px rgba(248, 113, 113, 0.5);
+}
+
+/* Mudo: acende, mas apagado e sem brilho — "você fala, mas não vai". */
+.mic-meter-muted .mic-meter-on {
+  background-color: rgba(255, 255, 255, 0.22) !important;
+  box-shadow: none !important;
+}
+
+/* --- O seletor de microfone ------------------------------------------ */
+.mic-select {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 38px;
+  padding: 0 34px 0 42px;
+  border-radius: 11px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background-color: rgba(0, 0, 0, 0.25);
+  color: var(--ev-c-text-1);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  outline: none;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.mic-select:hover:not(.mic-select-disabled) {
+  border-color: rgba(167, 139, 250, 0.4);
+}
+
+.mic-select:focus-visible,
+.mic-select-open {
+  border-color: rgba(167, 139, 250, 0.7);
+  box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.18);
+}
+
+.mic-select-icon {
+  position: absolute;
+  left: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: var(--accent-gradient);
+  color: #fff;
+  pointer-events: none;
+}
+
+.mic-select-value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mic-select-value-missing {
+  color: #fbbf24;
+}
+
+.mic-select-chevron {
+  position: absolute;
+  right: 12px;
+  color: var(--ev-c-text-3);
+  pointer-events: none;
+  transition: transform 0.18s ease;
+}
+
+.mic-select-open .mic-select-chevron {
+  transform: rotate(180deg);
+  color: var(--accent);
+}
+
+.mic-select-disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* A janelinha com os dispositivos (2026-12-17, no lugar do menu nativo):
+   o mesmo vidro escuro dos menus do app, rolando quando a lista é longa. */
+.mic-select-panel {
+  position: fixed;
+  z-index: 1300;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  border-radius: 12px;
+  border: 1px solid var(--app-chrome-border, rgba(255, 255, 255, 0.08));
+  background-color: #1f1f24;
+  box-shadow:
+    0 18px 44px -12px rgba(0, 0, 0, 0.75),
+    0 0 0 1px rgba(167, 139, 250, 0.06);
+  overflow-y: auto;
+  outline: none;
+  transform-origin: top center;
+  animation: mic-select-in 0.14s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.mic-select-panel-up {
+  transform-origin: bottom center;
+}
+
+@keyframes mic-select-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.mic-select-panel::-webkit-scrollbar {
+  width: 8px;
+}
+
+.mic-select-panel::-webkit-scrollbar-thumb {
+  border: 2px solid #1f1f24;
+  border-radius: 999px;
+  background-color: rgba(255, 255, 255, 0.16);
+}
+
+.mic-select-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  padding: 8px 10px;
+  border-radius: 9px;
+  color: var(--ev-c-text-1);
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+
+.mic-select-option-active {
+  background-color: rgba(255, 255, 255, 0.06);
+}
+
+.mic-select-option-selected {
+  background-color: rgba(167, 139, 250, 0.14);
+}
+
+.mic-select-option-selected.mic-select-option-active {
+  background-color: rgba(167, 139, 250, 0.2);
+}
+
+.mic-select-option-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  background-color: rgba(255, 255, 255, 0.06);
+  color: var(--ev-c-text-2);
+}
+
+.mic-select-option-selected .mic-select-option-icon {
+  background: var(--accent-gradient);
+  color: #fff;
+}
+
+.mic-select-option-missing .mic-select-option-icon {
+  background: rgba(251, 191, 36, 0.14);
+  color: #fbbf24;
+}
+
+.mic-select-option-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  flex: 1;
+  min-width: 0;
+}
+
+.mic-select-option-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mic-select-option-hint {
+  font-size: 11px;
+  color: var(--ev-c-text-3);
+}
+
+.mic-select-option-missing .mic-select-option-hint {
+  color: #fbbf24;
+}
+
+.mic-select-option-check {
+  flex-shrink: 0;
+  color: var(--accent);
+}
+
+/* --- A seção de microfone da janela da webcam ------------------------ */
+.webcam-picker-mic {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 6px;
+  padding: 10px;
+  border-radius: 13px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  background-color: rgba(255, 255, 255, 0.025);
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.webcam-picker-mic-on {
+  border-color: rgba(167, 139, 250, 0.35);
+  background:
+    radial-gradient(120% 90% at 0% 0%, rgba(139, 92, 246, 0.16), transparent 60%),
+    rgba(255, 255, 255, 0.025);
+}
+
+.webcam-picker-mic-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.webcam-picker-mic-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border-radius: 9px;
+  background-color: rgba(255, 255, 255, 0.06);
+  color: var(--ev-c-text-3);
+  transition:
+    background 0.2s ease,
+    color 0.2s ease;
+}
+
+.webcam-picker-mic-on .webcam-picker-mic-icon {
+  background: var(--accent-gradient);
+  color: #fff;
+  box-shadow: var(--accent-glow);
+}
+
+.webcam-picker-mic-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  flex: 1;
+  min-width: 0;
+}
+
+.webcam-picker-mic-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ev-c-text-1);
+}
+
+.webcam-picker-mic-sub {
+  font-size: 11px;
+  color: var(--ev-c-text-3);
+}
+
+.webcam-picker-mic-body {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  animation: voice-reveal 0.2s ease;
+}
+
+@keyframes voice-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.webcam-picker-mic-error {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--color-danger);
+}
+
+.webcam-picker-mic-error button {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.webcam-picker-mic-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.webcam-picker-mic-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background-color: rgba(255, 255, 255, 0.06);
+  color: var(--ev-c-text-2);
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.webcam-picker-mic-chip-on {
+  background-color: rgba(139, 92, 246, 0.18);
+  color: var(--accent);
+}
+
+/* --- A seção Voz das Configurações ----------------------------------- */
+.voice-settings-note {
+  margin: -6px 0 0;
+  font-size: 12px;
+  color: #fbbf24;
+}
+
+.voice-volume-value {
+  align-self: center;
+  min-width: 54px;
+  padding: 5px 10px;
+  border-radius: 10px;
+  background-color: rgba(139, 92, 246, 0.16);
+  box-shadow: inset 0 0 0 1px rgba(167, 139, 250, 0.25);
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.voice-volume {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* O trilho preenche até o valor com o gradiente do app. A posição vem
+   da variável `--voice-volume`, posta pelo componente. */
+.voice-volume-slider {
+  width: 100%;
+  height: 22px;
+  margin: 0;
+  background: transparent;
+  appearance: none;
+  cursor: pointer;
+}
+
+.voice-volume-slider::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 999px;
+  background:
+    linear-gradient(90deg, #8b5cf6, #4f46e5) 0 / var(--voice-volume, 50%) 100% no-repeat,
+    rgba(255, 255, 255, 0.1);
+}
+
+.voice-volume-slider::-webkit-slider-thumb {
+  width: 18px;
+  height: 18px;
+  margin-top: -6px;
+  border: 3px solid #fff;
+  border-radius: 999px;
+  background: #8b5cf6;
+  box-shadow:
+    0 0 0 4px rgba(139, 92, 246, 0.25),
+    0 2px 6px rgba(0, 0, 0, 0.4);
+  appearance: none;
+  transition: box-shadow 0.15s ease;
+}
+
+.voice-volume-slider:hover::-webkit-slider-thumb,
+.voice-volume-slider:focus-visible::-webkit-slider-thumb {
+  box-shadow:
+    0 0 0 6px rgba(139, 92, 246, 0.3),
+    0 2px 6px rgba(0, 0, 0, 0.4);
+}
+
+.voice-volume-slider:focus {
+  outline: none;
+}
+
+.voice-volume-marks {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--ev-c-text-3);
+}
+
+.voice-test {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 10px 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  background-color: rgba(0, 0, 0, 0.22);
+  transition: border-color 0.2s ease;
+}
+
+.voice-test-on {
+  border-color: rgba(167, 139, 250, 0.35);
+}
+
+.voice-test-meter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+}
+
+.voice-test-meter-icon {
+  flex-shrink: 0;
+  color: var(--ev-c-text-3);
+}
+
+.voice-test-on .voice-test-meter-icon {
+  color: var(--accent);
+}
+
+.voice-test-error {
+  font-size: 12px;
+  color: var(--color-danger);
+}
+
+.voice-test-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.voice-test-toggle,
+.voice-test-listen {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.voice-test-toggle {
+  border: none;
+  background: var(--accent-gradient);
+  box-shadow: var(--accent-glow);
+  color: #fff;
+}
+
+.voice-test-on .voice-test-toggle {
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: none;
+  color: var(--ev-c-text-1);
+}
+
+.voice-test-listen {
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: transparent;
+  color: var(--ev-c-text-2);
+}
+
+.voice-test-listen:hover {
+  border-color: rgba(167, 139, 250, 0.45);
+  color: var(--ev-c-text-1);
+}
+
+.voice-test-listen-on {
+  border-color: rgba(74, 222, 128, 0.45);
+  background-color: rgba(74, 222, 128, 0.1);
+  color: #4ade80;
+}
+
+/* --- O mudo do microfone no tile do vídeo (2026-12-17) ---------------
+   Aberto, um anel verde que cresce com a voz (`--mic-level`, 0–1, posto
+   pelo componente a cada quadro). Mudo, vermelho apagado e riscado — o
+   estado que a pessoa precisa achar de relance. */
+.ml-tile-mic {
+  --mic-level: 0;
+  color: #4ade80;
+  box-shadow: 0 0 0 calc(var(--mic-level) * 4px) rgba(74, 222, 128, 0.35);
+  transition:
+    box-shadow 0.05s linear,
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.ml-tile-mic-muted {
+  background-color: rgba(248, 113, 113, 0.16);
+  color: #f87171;
+  box-shadow: inset 0 0 0 1px rgba(248, 113, 113, 0.35);
+}
+
+/* O selinho de microfone ao lado do "Webcam" no tile de quem assiste
+   (2026-12-17): verde, o "tem voz" — só aparece quando o host ligou o
+   microfone. */
+.tile-chip-tag-voice {
+  padding: 0 6px;
+  background-color: rgba(74, 222, 128, 0.18);
+  color: #4ade80;
+}
+
+/* =====================================================================
+   AVATAR PELO GIPHY (2026-12-17, app 1.7)
+
+   A janela mistura as duas marcas: a moldura, o botão principal e o roxo
+   são do Prisma; o cabeçalho quase preto, a faixa de cinco cores e a
+   marca são do GIPHY. As cinco cores (verde, azul, roxo, vermelho,
+   amarelo) aparecem só como DETALHE — a faixa, o anel da prévia, a
+   borda do item escolhido —, pra não brigar com o roxo do app.
+   ===================================================================== */
+:root {
+  --giphy-stripe: linear-gradient(
+    90deg,
+    #00ff99 0%,
+    #00ccff 25%,
+    #9933ff 50%,
+    #ff6666 75%,
+    #fff35c 100%
+  );
+  --giphy-ring: conic-gradient(from 210deg, #00ff99, #00ccff, #9933ff, #ff6666, #fff35c, #00ff99);
+}
+
+/* --- A marca --------------------------------------------------------- */
+.giphy-mark {
+  display: block;
+  flex-shrink: 0;
+}
+
+.giphy-wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  line-height: 1;
+}
+
+.giphy-wordmark-text {
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  color: #fff;
+}
+
+.giphy-powered {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 10px;
+  border-radius: 9px;
+  background-color: #121212;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+.giphy-powered-label {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+/* --- O botão que abre a janela (na janela de perfil) ----------------- */
+.profile-field-avatar {
+  align-items: center;
+}
+
+.profile-avatar-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.profile-avatar-source,
+.giphy-launch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 9px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease,
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.profile-avatar-source {
+  border: 1px solid rgba(167, 139, 250, 0.35);
+  background-color: rgba(139, 92, 246, 0.12);
+  color: var(--ev-c-text-1);
+}
+
+.profile-avatar-source:hover:not(:disabled) {
+  border-color: rgba(167, 139, 250, 0.65);
+  background-color: rgba(139, 92, 246, 0.22);
+}
+
+/* O do GIPHY é preto, com a faixa de cinco cores como borda — que
+   acende no hover. A borda é um fundo em duas camadas (preto por dentro,
+   faixa por fora), pra o gradiente poder ser borda. */
+.giphy-launch {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(#121212, #121212) padding-box,
+    linear-gradient(90deg, rgba(0, 255, 153, 0.55), rgba(0, 204, 255, 0.55), rgba(153, 51, 255, 0.55), rgba(255, 102, 102, 0.55), rgba(255, 243, 92, 0.55)) border-box;
+  color: #fff;
+}
+
+.giphy-launch:hover:not(:disabled) {
+  background:
+    linear-gradient(#121212, #121212) padding-box,
+    var(--giphy-stripe) border-box;
+  box-shadow: 0 6px 18px -8px rgba(153, 51, 255, 0.8);
+  transform: translateY(-1px);
+}
+
+.giphy-launch-text {
+  font-weight: 900;
+  letter-spacing: 0.04em;
+}
+
+.profile-avatar-source:disabled,
+.giphy-launch:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* --- A janela -------------------------------------------------------- */
+.giphy-backdrop {
+  z-index: 950;
+  backdrop-filter: blur(3px);
+}
+
+.giphy-picker {
+  display: flex;
+  flex-direction: column;
+  width: min(920px, 94vw);
+  height: min(640px, 90vh);
+  border-radius: 18px;
+  border: 1px solid var(--ev-c-gray-3);
+  background:
+    radial-gradient(120% 60% at 100% 110%, rgba(139, 92, 246, 0.1), transparent 60%),
+    var(--color-background);
+  box-shadow:
+    0 24px 64px rgba(0, 0, 0, 0.6),
+    0 0 0 1px rgba(255, 255, 255, 0.02) inset;
+  overflow: hidden;
+  animation: source-picker-in 0.24s cubic-bezier(0.2, 0.9, 0.3, 1.15);
+}
+
+/* O cabeçalho é o "lado GIPHY": quase preto, com a faixa embaixo. */
+.giphy-header {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px 18px 14px;
+  background:
+    radial-gradient(90% 140% at 0% 0%, rgba(153, 51, 255, 0.22), transparent 55%),
+    radial-gradient(70% 120% at 100% 0%, rgba(0, 204, 255, 0.12), transparent 60%),
+    #0e0e10;
+}
+
+.giphy-header::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--giphy-stripe);
+  background-size: 200% 100%;
+  animation: giphy-stripe-flow 6s linear infinite;
+}
+
+@keyframes giphy-stripe-flow {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+.giphy-header-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.giphy-header-brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.giphy-header-divider {
+  width: 1px;
+  height: 30px;
+  background-color: rgba(255, 255, 255, 0.14);
+}
+
+.giphy-header-titles {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.giphy-header-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: #fff;
+}
+
+.giphy-header-subtitle {
+  margin: 0;
+  font-size: 12.5px;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.giphy-close {
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.giphy-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* A busca: grande, branca no escuro, e no foco a borda vira a faixa. */
+.giphy-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1;
+  height: 44px;
+  border-radius: 12px;
+  border: 2px solid transparent;
+  background:
+    linear-gradient(#1b1b20, #1b1b20) padding-box,
+    linear-gradient(rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.1)) border-box;
+  transition: box-shadow 0.2s ease;
+}
+
+.giphy-search:focus-within {
+  background:
+    linear-gradient(#1b1b20, #1b1b20) padding-box,
+    var(--giphy-stripe) border-box;
+  box-shadow: 0 8px 28px -12px rgba(153, 51, 255, 0.8);
+}
+
+.giphy-search-icon {
+  position: absolute;
+  left: 14px;
+  color: rgba(255, 255, 255, 0.5);
+  pointer-events: none;
+}
+
+.giphy-search input {
+  width: 100%;
+  height: 100%;
+  padding: 0 40px 0 42px;
+  border: none;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  outline: none;
+}
+
+.giphy-search input::placeholder {
+  color: rgba(255, 255, 255, 0.38);
+  font-weight: 500;
+}
+
+.giphy-search-clear {
+  position: absolute;
+  right: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: 999px;
+  background-color: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  cursor: pointer;
+}
+
+.giphy-search-clear:hover {
+  background-color: rgba(255, 255, 255, 0.2);
+}
+
+.giphy-tabs {
+  display: flex;
+  gap: 2px;
+  height: 44px;
+  padding: 4px;
+  border-radius: 12px;
+  background-color: #1b1b20;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+.giphy-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 9px;
+  background: none;
+  color: rgba(255, 255, 255, 0.6);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+.giphy-tab:hover {
+  color: #fff;
+}
+
+.giphy-tab-on,
+.giphy-tab-on:hover {
+  background: var(--accent-gradient);
+  box-shadow: var(--accent-glow);
+  color: #fff;
+}
+
+.giphy-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.giphy-suggestion {
+  height: 26px;
+  padding: 0 11px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 999px;
+  background-color: rgba(255, 255, 255, 0.04);
+  color: rgba(255, 255, 255, 0.75);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.giphy-suggestion::before {
+  content: '#';
+  margin-right: 1px;
+  color: rgba(167, 139, 250, 0.8);
+}
+
+.giphy-suggestion:hover {
+  border-color: rgba(167, 139, 250, 0.5);
+  background-color: rgba(139, 92, 246, 0.14);
+  color: #fff;
+}
+
+/* --- Corpo: a grade à esquerda, a prévia à direita ------------------- */
+.giphy-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 240px;
+  flex: 1;
+  min-height: 0;
+}
+
+.giphy-results {
+  min-height: 0;
+  padding: 14px 16px 18px;
+  overflow-y: auto;
+}
+
+.giphy-results-heading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 10px 2px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--ev-c-text-2);
+}
+
+.giphy-results-heading svg {
+  color: #ff6666;
+}
+
+/* Mosaico em colunas (o jeito do GIPHY): cada item mantém a proporção
+   do GIF, e as colunas se encaixam. */
+.giphy-grid {
+  column-count: 3;
+  column-gap: 8px;
+}
+
+.giphy-item,
+.giphy-skeleton {
+  display: block;
+  width: 100%;
+  margin: 0 0 8px;
+  break-inside: avoid;
+  border-radius: 10px;
+}
+
+.giphy-item {
+  position: relative;
+  padding: 0;
+  border: none;
+  overflow: hidden;
+  background-color: #17171b;
+  cursor: pointer;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+/* Sticker tem fundo transparente: um xadrez discreto por trás. */
+.giphy-grid-stickers .giphy-item {
+  background:
+    repeating-conic-gradient(rgba(255, 255, 255, 0.05) 0% 25%, transparent 0% 50%) 0 0 / 16px 16px,
+    #17171b;
+}
+
+.giphy-item img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.giphy-grid-stickers .giphy-item img {
+  object-fit: contain;
+}
+
+.giphy-item:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 22px -10px rgba(0, 0, 0, 0.8);
+}
+
+/* O escolhido: anel da faixa de cinco cores por fora. */
+.giphy-item-on {
+  box-shadow:
+    0 0 0 3px #0e0e10,
+    0 0 0 5px #a78bfa;
+}
+
+.giphy-item-on::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 3px rgba(167, 139, 250, 0.9);
+  pointer-events: none;
+}
+
+.giphy-item-check {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--accent-gradient);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+  color: #fff;
+}
+
+.giphy-skeleton {
+  background: linear-gradient(
+    100deg,
+    rgba(255, 255, 255, 0.04) 20%,
+    rgba(255, 255, 255, 0.09) 40%,
+    rgba(255, 255, 255, 0.04) 60%
+  );
+  background-size: 200% 100%;
+  animation: giphy-shimmer 1.2s ease-in-out infinite;
+}
+
+@keyframes giphy-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+.giphy-sentinel {
+  display: flex;
+  justify-content: center;
+  min-height: 24px;
+  padding: 6px 0;
+  color: var(--ev-c-text-3);
+}
+
+.giphy-spin {
+  animation: watch-loading-spin 0.9s linear infinite;
+}
+
+.giphy-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 260px;
+  padding: 24px;
+  text-align: center;
+  color: var(--ev-c-text-2);
+  font-size: 13px;
+}
+
+.giphy-state p {
+  max-width: 320px;
+  margin: 0;
+  line-height: 1.5;
+}
+
+.giphy-state > svg {
+  color: var(--ev-c-text-3);
+}
+
+.giphy-retry {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--app-chrome-border);
+  border-radius: 10px;
+  background-color: var(--ev-button-alt-bg);
+  color: var(--ev-button-alt-text);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* --- A prévia ------------------------------------------------------- */
+.giphy-side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 18px 14px;
+  border-left: 1px solid var(--ev-c-gray-3);
+  background-color: rgba(255, 255, 255, 0.015);
+  text-align: center;
+}
+
+.giphy-side-label {
+  align-self: flex-start;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ev-c-text-3);
+}
+
+.giphy-preview {
+  position: relative;
+  margin: 6px 0 4px;
+}
+
+/* O círculo do avatar, com o anel de cinco cores girando devagar
+   quando há um escolhido — o "isto é você agora". */
+.giphy-preview-ring {
+  position: relative;
+  display: grid;
+  /* Uma célula do tamanho exato do círculo: sem isso a linha da grade
+     cresce com a altura do GIF, e um GIF alto vira uma "pílula"
+     (2026-12-17). O `cover` abaixo recorta o centro, igual ao avatar
+     salvo (avatarGif.ts). */
+  grid-template: 100% / 100%;
+  flex-shrink: 0;
+  width: 132px;
+  height: 132px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.giphy-preview-ring::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--giphy-ring);
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  animation: giphy-ring-spin 5s linear infinite;
+}
+
+.giphy-preview-on .giphy-preview-ring::before {
+  opacity: 1;
+}
+
+@keyframes giphy-ring-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.giphy-preview-img,
+.giphy-preview-empty {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  min-width: 0;
+  min-height: 0;
+  border: 4px solid var(--color-background);
+  background-color: #17171b;
+  object-fit: cover;
+  object-position: center;
+}
+
+.giphy-preview-empty {
+  display: grid;
+  place-items: center;
+  color: var(--ev-c-text-3);
+}
+
+/* A mesma imagem pequena, no tamanho da lista de usuários — é onde ela
+   mais vai aparecer. */
+.giphy-preview-small {
+  position: absolute;
+  right: -4px;
+  bottom: 2px;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  border: 3px solid var(--color-background);
+  background-color: #17171b;
+  overflow: hidden;
+}
+
+.giphy-preview-small:empty {
+  display: none;
+}
+
+.giphy-preview-small img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.giphy-side-title {
+  max-width: 100%;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ev-c-text-1);
+}
+
+.giphy-side-hint {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ev-c-text-3);
+}
+
+.giphy-side-error {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--color-danger);
+}
+
+.giphy-apply {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  height: 40px;
+  margin-top: 4px;
+  border: none;
+  border-radius: 12px;
+  background: var(--accent-gradient);
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow:
+    0 6px 18px -6px rgba(124, 58, 237, 0.7),
+    0 2px 6px rgba(0, 0, 0, 0.3);
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease,
+    opacity 0.15s ease;
+}
+
+.giphy-apply:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow:
+    0 10px 24px -8px rgba(124, 58, 237, 0.85),
+    0 3px 8px rgba(0, 0, 0, 0.35);
+}
+
+.giphy-apply:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.giphy-side-footer {
+  margin-top: auto;
+}
+
+@media (max-width: 720px) {
+  .giphy-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .giphy-side {
+    display: none;
+  }
+
+  .giphy-grid {
+    column-count: 2;
+  }
+}
+
+/* =====================================================================
+   DESTAQUE DO GIPHY NAS NOTAS DA ATUALIZAÇÃO (2026-12-17, pedido do
+   usuário) — ver GiphySpotlight em ReleaseNotesModal.tsx. O cartão
+   quase preto da marca, a borda em arco-íris correndo, um brilho das
+   cinco cores girando por trás e o símbolo flutuando.
+   ===================================================================== */
+.release-spotlights {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: -6px 0 22px;
+}
+
+.release-spotlight-giphy {
+  /* O arco-íris REPETIDO (verde → … → amarelo → verde de novo) com o
+     dobro da largura: andar de 0% a 100% desloca exatamente um ciclo,
+     e o laço fica sem emenda. */
+  --giphy-loop: linear-gradient(
+    90deg,
+    #00ff99,
+    #00ccff,
+    #9933ff,
+    #ff6666,
+    #fff35c,
+    #00ff99,
+    #00ccff,
+    #9933ff,
+    #ff6666,
+    #fff35c,
+    #00ff99
+  );
+  position: relative;
+  border-radius: 18px;
+  border: 2px solid transparent;
+  background:
+    linear-gradient(#0e0e10, #0e0e10) padding-box,
+    var(--giphy-loop) border-box;
+  background-size:
+    100% 100%,
+    200% 100%;
+  box-shadow:
+    0 18px 44px -18px rgba(153, 51, 255, 0.55),
+    0 10px 30px -20px rgba(0, 204, 255, 0.5);
+  overflow: hidden;
+  isolation: isolate;
+  animation: release-giphy-border 7s linear infinite;
+}
+
+@keyframes release-giphy-border {
+  from {
+    background-position:
+      0 0,
+      0% 0;
+  }
+  to {
+    background-position:
+      0 0,
+      100% 0;
+  }
+}
+
+/* O brilho: o anel cônico das cinco cores, enorme e borrado, girando
+   devagar atrás do conteúdo. */
+.release-spotlight-giphy-glow {
+  position: absolute;
+  inset: -60%;
+  z-index: -1;
+  background: var(--giphy-ring);
+  filter: blur(48px);
+  opacity: 0.2;
+  animation: giphy-ring-spin 14s linear infinite;
+  pointer-events: none;
+}
+
+.release-spotlight-giphy-inner {
+  display: flex;
+  align-items: flex-start;
+  gap: 18px;
+  padding: 18px 18px 16px;
+  background: radial-gradient(
+    120% 120% at 0% 0%,
+    rgba(14, 14, 16, 0.35),
+    rgba(14, 14, 16, 0.82) 70%
+  );
+}
+
+/* O símbolo num quadrado escuro, flutuando, com um halo das cores. */
+.release-spotlight-giphy-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  flex-shrink: 0;
+  border-radius: 18px;
+  background:
+    radial-gradient(circle at 50% 40%, rgba(153, 51, 255, 0.28), transparent 70%),
+    #121214;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.08),
+    0 10px 26px -10px rgba(0, 255, 153, 0.45);
+  animation: release-giphy-float 3.2s ease-in-out infinite;
+}
+
+@keyframes release-giphy-float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-3deg);
+  }
+  50% {
+    transform: translateY(-5px) rotate(3deg);
+  }
+}
+
+.release-spotlight-giphy-text {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* O "Novidade em destaque" com o arco-íris passando pelas letras. */
+.release-spotlight-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  width: fit-content;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  background: var(--giphy-loop);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: release-giphy-text 7s linear infinite;
+}
+
+.release-spotlight-eyebrow svg {
+  color: #00ff99;
+}
+
+@keyframes release-giphy-text {
+  to {
+    background-position: 100% 0;
+  }
+}
+
+.release-spotlight-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: #fff;
+}
+
+.release-spotlight-body {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.release-spotlight-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.release-spotlight-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Cada chip com a sua cor da marca, na ordem do arco-íris. */
+.release-spotlight-tags li {
+  --tag: #00ff99;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 22px;
+  color: var(--tag);
+  background-color: color-mix(in srgb, var(--tag) 12%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tag) 35%, transparent);
+}
+
+.release-spotlight-tags li:nth-child(5n + 2) {
+  --tag: #00ccff;
+}
+
+.release-spotlight-tags li:nth-child(5n + 3) {
+  --tag: #c084fc;
+}
+
+.release-spotlight-tags li:nth-child(5n + 4) {
+  --tag: #ff6666;
+}
+
+.release-spotlight-tags li:nth-child(5n + 5) {
+  --tag: #fff35c;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .release-spotlight-giphy,
+  .release-spotlight-giphy-glow,
+  .release-spotlight-giphy-mark,
+  .release-spotlight-eyebrow {
+    animation: none;
+  }
+}
+
+/* =====================================================================
+   O PERFIL DE OUTRA PESSOA (2026-12-17, pedido do usuário) — ver
+   UserCardPopover.tsx. É a janela do Meu Perfil (.profile-window-*,
+   .profile-field-*) vista de fora; aqui fica só o que ela tem de seu:
+   a barra de ações, a live e os detalhes da identidade.
+   ===================================================================== */
+
+/* O avatar do Meu Perfil é um botão (clique = editar); aqui é só a foto. */
+.user-profile-avatar {
+  display: block;
+  cursor: default;
+}
+
+.user-profile-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.user-profile-meta .user-card-presence {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+/* "Ao vivo" ao lado do status — o verde do "no ar" do resto do app. */
+.user-profile-live-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 18px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background-color: rgba(74, 222, 128, 0.14);
+  color: var(--color-live);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.user-profile-live-dot {
+  width: 7px;
+  height: 7px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background-color: var(--color-live);
+  animation: user-card-live-pulse 1.8s ease-out infinite;
+}
+
+/* --- A barra de ações ------------------------------------------------ */
+.user-profile-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 16px 22px 0;
+}
+
+.user-profile-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease,
+    transform 0.15s ease;
+}
+
+.user-profile-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.user-profile-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.user-profile-btn:focus-visible {
+  outline: 2px solid rgba(167, 139, 250, 0.7);
+  outline-offset: 2px;
+}
+
+/* Adicionar amigo: o degradê do app, com brilho. */
+.user-profile-btn-primary {
+  background: var(--accent-gradient);
+  color: #fff;
+  box-shadow: 0 8px 20px -10px rgba(124, 58, 237, 0.9);
+}
+
+.user-profile-btn-primary:hover:not(:disabled) {
+  box-shadow: 0 10px 26px -8px rgba(124, 58, 237, 1);
+  transform: translateY(-1px);
+}
+
+/* Aceitar: o verde de "bom acontecendo". */
+.user-profile-btn-success {
+  background: linear-gradient(135deg, #22c55e, #16a34a);
+  color: #fff;
+  box-shadow: 0 8px 20px -10px rgba(34, 197, 94, 0.9);
+}
+
+.user-profile-btn-success:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 26px -8px rgba(34, 197, 94, 1);
+}
+
+.user-profile-btn-ghost {
+  border-color: rgba(255, 255, 255, 0.1);
+  background-color: rgba(255, 255, 255, 0.04);
+  color: var(--ev-c-text-1);
+}
+
+.user-profile-btn-ghost:hover:not(:disabled) {
+  border-color: rgba(255, 255, 255, 0.2);
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+/* Pedido enviado: âmbar; no hover troca o texto e fica vermelho — o
+   clique cancela. */
+.user-profile-btn-pending {
+  border-color: rgba(251, 191, 36, 0.4);
+  background-color: rgba(251, 191, 36, 0.08);
+  color: #fbbf24;
+}
+
+.user-profile-btn-pending .user-profile-btn-hover {
+  display: none;
+}
+
+.user-profile-btn-pending:hover:not(:disabled) {
+  border-color: rgba(248, 113, 113, 0.6);
+  background-color: rgba(248, 113, 113, 0.1);
+  color: var(--color-danger);
+}
+
+.user-profile-btn-pending:hover:not(:disabled) .user-profile-btn-idle {
+  display: none;
+}
+
+.user-profile-btn-pending:hover:not(:disabled) .user-profile-btn-hover {
+  display: inline;
+}
+
+/* Amigos: um selo, não um botão — o roxo claro, com o ícone cheio. */
+.user-profile-btn-friend {
+  border-color: rgba(167, 139, 250, 0.35);
+  background-color: rgba(167, 139, 250, 0.12);
+  color: #ddd6fe;
+  cursor: default;
+}
+
+/* Remover: discreto até o hover; o segundo passo (confirmar) é vermelho
+   cheio. */
+.user-profile-btn-ghost-danger {
+  border-color: rgba(255, 255, 255, 0.1);
+  background-color: transparent;
+  color: var(--ev-c-text-2);
+}
+
+.user-profile-btn-ghost-danger:hover:not(:disabled) {
+  border-color: rgba(248, 113, 113, 0.55);
+  background-color: rgba(248, 113, 113, 0.08);
+  color: var(--color-danger);
+}
+
+.user-profile-btn-danger {
+  background: linear-gradient(135deg, #ef4444, #dc2626);
+  color: #fff;
+  box-shadow: 0 8px 20px -10px rgba(239, 68, 68, 0.9);
+  animation: user-profile-confirm 0.25s ease-out;
+}
+
+@keyframes user-profile-confirm {
+  0% {
+    transform: scale(0.94);
+  }
+  60% {
+    transform: scale(1.04);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+/* Fixar: neutro; fixado fica aceso no roxo, como o alfinete das listas.
+   Vai pra ponta direita da barra — é sobre a MINHA lista, não sobre a
+   amizade. */
+.user-profile-btn-pin {
+  margin-left: auto;
+  border-color: rgba(255, 255, 255, 0.1);
+  background-color: rgba(255, 255, 255, 0.04);
+  color: var(--ev-c-text-1);
+}
+
+.user-profile-btn-pin:hover:not(:disabled) {
+  border-color: rgba(167, 139, 250, 0.5);
+  color: #ede9fe;
+}
+
+.user-profile-btn-pin-on {
+  border-color: rgba(167, 139, 250, 0.6);
+  background-color: rgba(167, 139, 250, 0.14);
+  color: var(--accent);
+}
+
+/* --- A live ---------------------------------------------------------- */
+.user-profile-live-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--color-live);
+}
+
+.user-profile-live-viewers {
+  margin-left: auto;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: var(--ev-c-text-3);
+}
+
+/* Tela e webcam lado a lado, quando cabem. */
+.user-profile-live .room-feeds {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 10px;
+}
+
+.user-profile-room-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 11px 14px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background-color: var(--ev-c-black-mute);
+  color: var(--ev-c-text-1);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.user-profile-room-link:hover {
+  border-color: rgba(167, 139, 250, 0.4);
+  background-color: #2d2b35;
+}
+
+.user-profile-room-link-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  font-size: 11.5px;
+  color: var(--ev-c-text-3);
+}
+
+.user-profile-room-link:hover .user-profile-room-link-hint {
+  color: var(--accent);
+}
+
+/* O ícone do status na cor do próprio status — a mesma do pontinho. */
+.user-profile-status-icon-online {
+  background-color: rgba(74, 222, 128, 0.12);
+  color: var(--color-live);
+}
+
+.user-profile-status-icon-busy {
+  background-color: rgba(251, 191, 36, 0.12);
+  color: #fbbf24;
+}
+
+.user-profile-status-icon-offline {
+  background-color: rgba(255, 255, 255, 0.06);
+  color: var(--ev-c-text-3);
 }

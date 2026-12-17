@@ -19,10 +19,13 @@
     style-src/font-src liberam o Google Fonts (2026-10-23): a Roboto Mono
     do timer de cada transmissão vem de lá em runtime, a pedido do
     usuário. Sem internet ela não carrega e o timer cai na mono do
-    sistema (ver `--mono-font`). -->
+    sistema (ver `--mono-font`).
+    script-src 'wasm-unsafe-eval' blob: (2026-12-17): o microfone da
+    webcam passa pelo RNNoise em WASM, num AudioWorklet carregado de um
+    Blob — ver lib/voiceEngine.ts. Nenhum script de fora entra por aqui. -->
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: http: https:; connect-src 'self' ws: wss: http: https:"
+      content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: http: https:; connect-src 'self' ws: wss: http: https:"
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

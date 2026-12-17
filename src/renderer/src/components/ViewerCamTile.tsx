@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { Expand, Maximize2, Minimize2, Shrink, Video, X } from 'lucide-react'
+import { Expand, Maximize2, Mic, Minimize2, Shrink, Video, Volume2, VolumeX, X } from 'lucide-react'
+import type { ViewerCamAudioState } from '../lib/useViewer'
 import { useAutoHideOverlay } from '../lib/useAutoHideOverlay'
 
 interface ViewerCamTileProps {
@@ -13,13 +14,20 @@ interface ViewerCamTileProps {
   // Destaque (2026-10-22) — mesmo mecanismo do ViewerTile.tsx.
   featured?: boolean
   onSelect?: () => void
+  // A voz da webcam (2026-12-17): volume e mudo PRÓPRIOS, separados do
+  // som da tela. Sem microfone no host (`available: false`), o controle
+  // não aparece.
+  audio?: ViewerCamAudioState
+  onSetVolume?: (volume: number) => void
+  onSetMuted?: (muted: boolean) => void
 }
 
 // O tile da WEBCAM de quem transmite (2026-10-20, item 26 do roadmap).
 //
 // Decisão do usuário: a webcam aparece "como se fosse outra live", num
-// tile próprio ao lado do da tela — mas sem áudio e sem os detalhes da
-// live. Por isso é um componente separado do ViewerTile e não um modo
+// tile próprio ao lado do da tela — sem os detalhes da live. Desde
+// 2026-12-17 (app 1.7) ela pode trazer a VOZ de quem transmite, com volume
+// próprio no canto de baixo. Por isso é um componente separado do ViewerTile e não um modo
 // dele: aqui não há volume, estatísticas nem contagem de espectadores
 // (esses são da live, e já estão no tile da tela). Fica o que é do VÍDEO:
 // o chip dizendo de quem é e que é a webcam, tela cheia, modo foco e
@@ -31,8 +39,13 @@ function ViewerCamTile({
   focused,
   onToggleFocus,
   featured = false,
-  onSelect
+  onSelect,
+  audio,
+  onSetVolume,
+  onSetMuted
 }: ViewerCamTileProps): React.JSX.Element {
+  const hasVoice = Boolean(audio?.available && onSetVolume && onSetMuted)
+  const displayedVolume = audio ? (audio.muted ? 0 : audio.volume) : 0
   const [fullscreen, setFullscreen] = useState(false)
   const [hasVideo, setHasVideo] = useState(false)
   const frameRef = useRef<HTMLDivElement | null>(null)
@@ -110,7 +123,37 @@ function ViewerCamTile({
                 <Video size={11} />
                 Webcam
               </span>
+              {hasVoice && (
+                <span className="tile-chip-tag tile-chip-tag-voice" title="Com microfone">
+                  <Mic size={11} />
+                </span>
+              )}
             </span>
+
+            {hasVoice && audio && (
+              <div className="tile-chip tile-chip-volume tile-chip-bl tile-control">
+                <button
+                  type="button"
+                  className="tile-chip-button"
+                  onClick={() => onSetMuted?.(!audio.muted)}
+                  aria-label={audio.muted ? 'Ativar a voz da webcam' : 'Mutar a voz da webcam'}
+                >
+                  {displayedVolume === 0 ? <VolumeX size={16} /> : <Volume2 size={16} />}
+                </button>
+                <input
+                  type="range"
+                  className="volume-slider"
+                  min={0}
+                  max={100}
+                  value={Math.round(displayedVolume * 100)}
+                  onChange={(e) => onSetVolume?.(Number(e.target.value) / 100)}
+                  style={{
+                    background: `linear-gradient(to right, #a78bfa ${displayedVolume * 100}%, rgba(255, 255, 255, 0.18) ${displayedVolume * 100}%)`
+                  }}
+                  aria-label="Volume da voz da webcam"
+                />
+              </div>
+            )}
 
             <div className="tile-chip tile-chip-tr">
               <button

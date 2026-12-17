@@ -39,7 +39,9 @@ export function customAvatarUrl(
   return `${apiBaseUrl}/avatars/${avatar.id}.${extension}?v=${avatar.version}`
 }
 
-const AVATAR_UPLOAD_SIZE = 96
+// 256 desde 2026-12-17 (era 96): o mini perfil abre o avatar AMPLIADO,
+// e a 96 ele ficava borrado. Em WebP continua com poucas dezenas de kB.
+const AVATAR_UPLOAD_SIZE = 256
 
 // Comprime a imagem escolhida (jpg/jpeg/png) pra WebP 96x96 direto no
 // cliente (decisão confirmada com o usuário, 2026-09-01: evita depender

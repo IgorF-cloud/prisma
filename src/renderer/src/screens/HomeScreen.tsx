@@ -16,7 +16,7 @@ import { TransmissionSettings } from '../lib/transmissionSettings'
 import { PresenceMap, RoomFeed, RoomInfo, roomSources } from '../lib/useRooms'
 import { NowPlayingInfo } from '../lib/nowPlaying'
 import { AuthUser, newLiveAlertsOf } from '../lib/authUser'
-import { HiddenFeeds, ViewerAudioState } from '../lib/useViewer'
+import { HiddenFeeds, ViewerAudioState, ViewerCamAudioState } from '../lib/useViewer'
 import { WebcamStatus } from '../lib/useWebcamTransmission'
 import { currentHostRoom } from '../lib/hostRoom'
 import { ChatRoomState } from '../lib/useLiveChat'
@@ -30,7 +30,7 @@ import LiveTimer from '../components/LiveTimer'
 import AppLeftSidebar from '../components/AppLeftSidebar'
 import RoomDetailsSidebar from '../components/RoomDetailsSidebar'
 import ViewerCamTile from '../components/ViewerCamTile'
-import WebcamLiveCard from '../components/WebcamLiveCard'
+import WebcamLiveCard, { type WebcamMicControls } from '../components/WebcamLiveCard'
 import AddTransmissionTile from '../components/AddTransmissionTile'
 import LiveChat from '../components/LiveChat'
 import ViewerAvatarRow from '../components/ViewerAvatarRow'
@@ -112,6 +112,10 @@ interface HomeScreenProps {
   // Webcam de quem transmite (2026-10-20, item 26): o <video> do tile
   // dela e o fechar/reabrir de cada transmissão da sala — ver useViewer.ts.
   getAttachViewerCamVideo: (code: string) => (element: HTMLVideoElement | null) => void
+  // A voz da webcam de quem assisto (2026-12-17).
+  viewerCamAudioSettings: Record<string, ViewerCamAudioState>
+  onSetViewerCamVolume: (code: string, volume: number) => void
+  onSetViewerCamMuted: (code: string, muted: boolean) => void
   viewerHiddenFeeds: HiddenFeeds
   onSetViewerFeedVisible: (code: string, feed: RoomFeed, visible: boolean) => void
   // O SELETOR DE FONTE ÚNICO (2026-10-22, montado pelo App): sem argumento,
@@ -121,6 +125,8 @@ interface HomeScreenProps {
   // A webcam (2026-10-20, item 26): o estado dela e o parar.
   webcamStatus: WebcamStatus
   onStopWebcam: () => void
+  // O microfone da webcam (2026-12-17) — `null` sem microfone.
+  webcamMic: WebcamMicControls | null
   transmitting: boolean
   // Entre o clique em "Compartilhar tela" e o pipeline rodando
   // (2026-10-16). A ficha da live já aparece; só o selo diz "iniciando".
@@ -221,11 +227,15 @@ function HomeScreen({
   getViewerStatsFetcher,
   getViewerBitrateFetcher,
   getAttachViewerCamVideo,
+  viewerCamAudioSettings,
+  onSetViewerCamVolume,
+  onSetViewerCamMuted,
   viewerHiddenFeeds,
   onSetViewerFeedVisible,
   onOpenPicker,
   webcamStatus,
   onStopWebcam,
+  webcamMic,
   transmitting,
   launchingTransmission,
   stoppingTransmission,
@@ -263,6 +273,10 @@ function HomeScreen({
   // as listas de quem assiste são de nomes —, então o id sai daqui.
   const idByNameMap = useMemo(
     () => new Map(usersDirectory.users.map((u) => [u.name, u.id])),
+    [usersDirectory.users]
+  )
+  const memberSinceMap = useMemo(
+    () => new Map(usersDirectory.users.map((u) => [u.id, u.memberSince ?? null])),
     [usersDirectory.users]
   )
 
@@ -365,14 +379,42 @@ function HomeScreen({
         return {
           code: room.name,
           game: room.game,
-          viewers: room.participants.filter((p) => p !== room.hostName).length
+          viewers: room.participants.filter((p) => p !== room.hostName).length,
+          room,
+          watching: viewerRoomCodes.includes(room.name),
+          hiddenFeeds: viewerHiddenFeeds[room.name] ?? {}
         }
       },
-      openRoom: (code) => setSidePanel({ kind: 'room', code })
+      openRoom: (code) => setSidePanel({ kind: 'room', code }),
+      memberSinceOf: (id) => memberSinceMap.get(id) ?? null,
+      // Os mesmos watchFeed/closeFeed de mais abaixo, escritos aqui
+      // dentro pra o memo enxergar o estado atual (as funções de lá são
+      // recriadas a cada render).
+      watchFeed: (code, feed) => {
+        if (!viewerRoomCodes.includes(code)) {
+          const other: RoomFeed = feed === 'screen' ? 'cam' : 'screen'
+          void onJoinRoom(code, undefined, [other])
+          return
+        }
+        onSetViewerFeedVisible(code, feed, true)
+      },
+      leaveFeed: (code, feed) => {
+        const sources = roomSources(rooms.find((r) => r.name === code))
+        const hidden = viewerHiddenFeeds[code] ?? {}
+        const other: RoomFeed = feed === 'screen' ? 'cam' : 'screen'
+        if (sources[other] && !hidden[other]) onSetViewerFeedVisible(code, feed, false)
+        else onLeaveRoom(code)
+      }
     }),
     [
+      viewerRoomCodes,
+      viewerHiddenFeeds,
+      onJoinRoom,
+      onSetViewerFeedVisible,
+      onLeaveRoom,
       friends,
       idByNameMap,
+      memberSinceMap,
       user.id,
       onNotify,
       usersDirectory.pinned,
@@ -919,6 +961,7 @@ function HomeScreen({
           startedAt={webcamStartedAt}
           attachVideo={attachWebcamPreviewVideo}
           onStop={onStopWebcam}
+          mic={webcamMic}
         />
       )}
       {webcamStatus === 'idle' && (transmitting || stoppingTransmission) && (
@@ -1152,6 +1195,9 @@ function HomeScreen({
                               key={camTileId}
                               hostName={room?.hostName ?? '???'}
                               attachVideo={getAttachViewerCamVideo(code)}
+                              audio={viewerCamAudioSettings[code]}
+                              onSetVolume={(volume) => onSetViewerCamVolume(code, volume)}
+                              onSetMuted={(muted) => onSetViewerCamMuted(code, muted)}
                               onClose={() => closeFeed(code, 'cam')}
                               focused={focusedTile === camTileId}
                               onToggleFocus={() => toggleFocus(camTileId)}

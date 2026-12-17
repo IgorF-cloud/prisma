@@ -26,6 +26,15 @@ export interface UserSettings {
   showViewersOverlay: boolean
 }
 
+// Voz da live de webcam (2026-12-17, migration 012 do servidor): o
+// microfone (pelo NOME; null = padrão do sistema), a supressão de ruído e
+// o volume de captação (0–100, 50 = o volume original do microfone).
+export interface VoiceSettings {
+  deviceName: string | null
+  noiseSuppression: boolean
+  inputVolume: number
+}
+
 export interface AuthUser {
   id: number
   name: string
@@ -36,6 +45,8 @@ export interface AuthUser {
   // Preferencia de presenca (item 11). Duplicada aqui pelo mesmo motivo
   // do resto deste tipo: a fronteira de IPC nao importa do renderer.
   presence: 'available' | 'busy'
+  // Opcional: servidor anterior à 1.2 não manda (aí valem os padrões).
+  voice?: VoiceSettings
 }
 
 interface ApiErrorBody {
@@ -372,6 +383,14 @@ export function setupAuthHandlers(): void {
   // sobre o que já está salvo, então mandar uma chave nunca apaga as
   // outras. Passa pelo mesmo PUT /users/:id do nome/avatar, e atualiza
   // a sessão em disco pra a preferência sobreviver ao "manter conectado".
+  // Voz (2026-12-17): grava as três configurações juntas — ver
+  // PUT /users/:id/voice no servidor.
+  ipcMain.handle('auth:updateVoice', async (_event, id: number, voice: VoiceSettings) => {
+    const user = await apiRequest<AuthUser>('PUT', `/users/${id}/voice`, voice)
+    updateSessionUser(user)
+    return user
+  })
+
   ipcMain.handle(
     'auth:updateSettings',
     async (_event, id: number, patch: Partial<UserSettings>) => {

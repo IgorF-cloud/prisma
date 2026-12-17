@@ -17,9 +17,11 @@ import {
   ReleaseGroup,
   ReleaseNote,
   ReleaseSectionKind,
+  ReleaseSpotlight,
   SECTION_LABEL
 } from '../lib/releaseNotes'
 import { formatAppVersion } from '../lib/appVersion'
+import { GiphyMark, GiphyWordmark, PoweredByGiphy } from './GiphyLogo'
 
 interface ReleaseNotesModalProps {
   // Versão que a janela abre selecionada — ver useReleaseNotes.ts.
@@ -73,6 +75,63 @@ function ReleaseSections({ note }: { note: ReleaseNote }): React.JSX.Element {
         )
       })}
     </>
+  )
+}
+
+// O destaque do GIPHY (2026-12-17, pedido do usuário): o cartão quase
+// preto da marca, com a borda em arco-íris correndo devagar, um brilho
+// das cinco cores girando por trás e o símbolo flutuando — o mesmo
+// vocabulário da janela de busca, pra a novidade "ter a cara" deles.
+function GiphySpotlight({ spotlight }: { spotlight: ReleaseSpotlight }): React.JSX.Element {
+  return (
+    <article className="release-spotlight release-spotlight-giphy">
+      <span className="release-spotlight-giphy-glow" aria-hidden="true" />
+      <div className="release-spotlight-giphy-inner">
+        <span className="release-spotlight-giphy-mark" aria-hidden="true">
+          <GiphyMark size={46} />
+        </span>
+        <div className="release-spotlight-giphy-text">
+          <span className="release-spotlight-eyebrow">
+            <Sparkles size={11} />
+            Novidade em destaque
+          </span>
+          <h4 className="release-spotlight-title">
+            {spotlight.title} <GiphyWordmark size={19} />
+          </h4>
+          <p className="release-spotlight-body">{spotlight.text}</p>
+          <div className="release-spotlight-foot">
+            {spotlight.tags && spotlight.tags.length > 0 && (
+              <ul className="release-spotlight-tags">
+                {spotlight.tags.map((tag) => (
+                  <li key={tag}>{tag}</li>
+                ))}
+              </ul>
+            )}
+            <PoweredByGiphy />
+          </div>
+        </div>
+      </div>
+    </article>
+  )
+}
+
+// Um desenho por marca — destaque novo entra aqui e no tipo.
+const SPOTLIGHT_VIEW: Record<
+  ReleaseSpotlight['brand'],
+  (props: { spotlight: ReleaseSpotlight }) => React.JSX.Element
+> = {
+  giphy: GiphySpotlight
+}
+
+function ReleaseSpotlights({ note }: { note: ReleaseNote }): React.JSX.Element | null {
+  if (!note.spotlights?.length) return null
+  return (
+    <div className="release-spotlights">
+      {note.spotlights.map((spotlight) => {
+        const View = SPOTLIGHT_VIEW[spotlight.brand]
+        return <View key={spotlight.brand + spotlight.title} spotlight={spotlight} />
+      })}
+    </div>
   )
 }
 
@@ -394,6 +453,7 @@ function ReleaseNotesModal({
                 {group.base && (
                   <>
                     <p className="release-notes-summary">{group.base.summary}</p>
+                    <ReleaseSpotlights note={group.base} />
                     <ReleaseSections note={group.base} />
                   </>
                 )}
@@ -443,6 +503,7 @@ function ReleaseNotesModal({
                             </div>
                           </header>
                           <p className="release-notes-patch-summary">{patch.summary}</p>
+                          <ReleaseSpotlights note={patch} />
                           <div className="release-notes-patch-sections">
                             <ReleaseSections note={patch} />
                           </div>

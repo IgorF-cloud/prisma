@@ -27,7 +27,7 @@
 ; Compilar: "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer\prisma.iss
 ; O instalador final sai em installer\output\Prisma-Setup.exe.
 
-#define AppVersion "1.6.0"
+#define AppVersion "1.7.0"
 
 ; A versão do GStreamer que está EMPACOTADA em installer\gstreamer.
 ; Informativa: nada aqui baixa mais nada. Serve pra saber, olhando este

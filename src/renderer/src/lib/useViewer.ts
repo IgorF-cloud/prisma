@@ -10,7 +10,7 @@ import {
 } from 'livekit-client'
 import { RawTrackStats, readVideoReceiverStats } from './useTrackStats'
 import { getErrorMessage } from './errors'
-import { loadLastViewerVolume, saveLastViewerVolume } from './lastViewerVolume'
+import { CAM_VOLUME_KEY, loadLastViewerVolume, saveLastViewerVolume } from './lastViewerVolume'
 import { playSound } from './sounds'
 import { applyPlayoutBuffer } from './playoutBuffer'
 import { RoomFeed } from './useRooms'
@@ -63,6 +63,14 @@ interface ViewerConnection {
   // <video>. Agora quem decide o slot é a identity de quem publica.
   camTrack: RemoteTrack | null
   camElement: HTMLVideoElement | null
+  // A VOZ da webcam (2026-12-17, app 1.7): o microfone de quem transmite
+  // vem na conexão da webcam. Volume e mudo PRÓPRIOS (pedido do usuário),
+  // separados do som da tela. Toca no mesmo container escondido do áudio
+  // da tela.
+  camAudioTrack: RemoteTrack | null
+  camAudioElement: HTMLAudioElement | null
+  camVolume: number
+  camMuted: boolean
   // As transmissões que a pessoa fechou. Fechar um tile deixa de ASSINAR
   // aquele vídeo (não só esconde), pra não gastar banda com o que ninguém
   // vê. Guardado aqui pra valer também pras tracks que chegarem depois
@@ -73,6 +81,12 @@ interface ViewerConnection {
 export interface ViewerAudioState {
   volume: number
   muted: boolean
+}
+
+// A voz da webcam de uma sala: `available` diz se o host ligou o
+// microfone (sem ele, o tile da webcam nem mostra o controle).
+export interface ViewerCamAudioState extends ViewerAudioState {
+  available: boolean
 }
 
 interface UseViewerResult {
@@ -118,6 +132,10 @@ interface UseViewerResult {
   // Webcam do host (2026-10-20, item 26): ref callback do <video> do tile
   // da webcam, no mesmo padrão do `getAttachVideo`.
   getAttachCamVideo: (roomCode: string) => (element: HTMLVideoElement | null) => void
+  // A voz da webcam (2026-12-17) — volume e mudo próprios.
+  camAudioSettings: Record<string, ViewerCamAudioState>
+  setCamVolume: (roomCode: string, volume: number) => void
+  setCamMuted: (roomCode: string, muted: boolean) => void
   // Fechar/reabrir o tile de UMA transmissão sem sair da sala.
   hiddenFeeds: HiddenFeeds
   setFeedVisible: (roomCode: string, feed: RoomFeed, visible: boolean) => void
@@ -160,6 +178,34 @@ export function useViewer(
   const camCallbacksRef = useRef<Map<string, (element: HTMLVideoElement | null) => void>>(new Map())
   const [roomCodes, setRoomCodes] = useState<string[]>([])
   const [audioSettings, setAudioSettings] = useState<Record<string, ViewerAudioState>>({})
+  const [camAudioSettings, setCamAudioSettings] = useState<Record<string, ViewerCamAudioState>>(
+    {}
+  )
+
+  function publishCamAudio(roomCode: string, connection: ViewerConnection): void {
+    setCamAudioSettings((current) => ({
+      ...current,
+      [roomCode]: {
+        volume: connection.camVolume,
+        muted: connection.camMuted,
+        available: connection.camAudioTrack !== null
+      }
+    }))
+  }
+
+  // A voz da webcam no container de áudio da sala. Idempotente, pelo
+  // mesmo motivo do `ensureAudioAttached`. Sem esperar quadro de vídeo:
+  // a webcam pode ser a única transmissão da sala.
+  function ensureCamAudioAttached(connection: ViewerConnection): void {
+    if (connection.camAudioElement || !connection.audioContainer || !connection.camAudioTrack) {
+      return
+    }
+    const el = connection.camAudioTrack.attach()
+    el.volume = connection.camVolume
+    el.muted = connection.camMuted
+    connection.camAudioElement = el
+    connection.audioContainer.appendChild(el)
+  }
   const [hiddenFeeds, setHiddenFeeds] = useState<HiddenFeeds>({})
 
   // O espelho do `connection.hidden` que a UI lê. A fonte de verdade é o
@@ -272,6 +318,11 @@ export function useViewer(
       delete next[roomCode]
       return next
     })
+    setCamAudioSettings((current) => {
+      const next = { ...current }
+      delete next[roomCode]
+      return next
+    })
     setHiddenFeeds((current) => {
       const next = { ...current }
       delete next[roomCode]
@@ -304,6 +355,7 @@ export function useViewer(
       // está tocando grava na hora, e é esse valor mais recente que a
       // live entrando agora deve herdar.
       const savedVolume = loadLastViewerVolume()
+      const savedCamVolume = loadLastViewerVolume(CAM_VOLUME_KEY)
       const connection: ViewerConnection = {
         room,
         videoTrack: null,
@@ -317,6 +369,10 @@ export function useViewer(
         videoReadyListener: null,
         camTrack: null,
         camElement: null,
+        camAudioTrack: null,
+        camAudioElement: null,
+        camVolume: savedCamVolume.volume,
+        camMuted: savedCamVolume.muted,
         hidden: new Set(hidden)
       }
 
@@ -347,12 +403,22 @@ export function useViewer(
         }
         // Buffer de suavização (ver playoutBuffer.ts) — tela e webcam.
         if (track.kind === Track.Kind.Video) applyPlayoutBuffer(track)
-        // A webcam vai pro slot DELA (2026-10-20). Áudio da webcam não
-        // existe; se um dia vier, é ignorado — o som da live é o da tela.
+        // A webcam vai pro slot DELA (2026-10-20). A voz dela (2026-12-17)
+        // vai pro elemento próprio, com o volume da webcam.
         if (feed === 'cam') {
           if (track.kind === Track.Kind.Video) {
             connection.camTrack = track
             attachCam(connection)
+          } else if (track.kind === Track.Kind.Audio) {
+            if (connection.camAudioElement && connection.camAudioTrack) {
+              connection.camAudioTrack.detach(connection.camAudioElement)
+              connection.camAudioElement = null
+            }
+            connection.camAudioTrack = track
+            ensureCamAudioAttached(connection)
+            if (connectionsRef.current.get(roomCode) === connection) {
+              publishCamAudio(roomCode, connection)
+            }
           }
           return
         }
@@ -384,6 +450,15 @@ export function useViewer(
         if (connection.camTrack === track) {
           if (connection.camElement) track.detach(connection.camElement)
           connection.camTrack = null
+        } else if (connection.camAudioTrack === track) {
+          if (connection.camAudioElement) {
+            track.detach(connection.camAudioElement)
+            connection.camAudioElement = null
+          }
+          connection.camAudioTrack = null
+          if (connectionsRef.current.get(roomCode) === connection) {
+            publishCamAudio(roomCode, connection)
+          }
         } else if (track.kind === Track.Kind.Audio && connection.audioTrack === track) {
           if (connection.audioElement) {
             track.detach(connection.audioElement)
@@ -422,6 +497,9 @@ export function useViewer(
       publishHidden(roomCode, connection)
       setRoomCodes((current) => [...current, roomCode])
       setAudioSettings((current) => ({ ...current, [roomCode]: savedVolume }))
+      // A voz da webcam pode ter chegado durante o connect, antes de a
+      // conexão entrar no mapa — publica o estado de agora.
+      publishCamAudio(roomCode, connection)
       // Pedido do usuário (2026-10-19): como VIEWER, eu também ouço o
       // 'newViewer' ao entrar numa live — toca só depois de conectar de
       // fato, então também serve de confirmação de que a entrada deu certo.
@@ -464,6 +542,30 @@ export function useViewer(
       [roomCode]: { volume: connection.volume, muted }
     }))
     saveLastViewerVolume({ volume: connection.volume, muted })
+  }, [])
+
+  // Volume e mudo da voz da webcam — o mesmo comportamento do da tela
+  // (zerar o volume muta, mexer desmuta), gravado à parte.
+  const setCamVolume = useCallback((roomCode: string, volume: number) => {
+    const connection = connectionsRef.current.get(roomCode)
+    if (!connection) return
+    connection.camVolume = volume
+    connection.camMuted = volume === 0
+    if (connection.camAudioElement) {
+      connection.camAudioElement.volume = volume
+      connection.camAudioElement.muted = connection.camMuted
+    }
+    publishCamAudio(roomCode, connection)
+    saveLastViewerVolume({ volume, muted: connection.camMuted }, CAM_VOLUME_KEY)
+  }, [])
+
+  const setCamMuted = useCallback((roomCode: string, muted: boolean) => {
+    const connection = connectionsRef.current.get(roomCode)
+    if (!connection) return
+    connection.camMuted = muted
+    if (connection.camAudioElement) connection.camAudioElement.muted = muted
+    publishCamAudio(roomCode, connection)
+    saveLastViewerVolume({ volume: connection.camVolume, muted }, CAM_VOLUME_KEY)
   }, [])
 
   const getAttachVideo = useCallback((roomCode: string) => {
@@ -513,8 +615,13 @@ export function useViewer(
           connection.audioTrack.detach(connection.audioElement)
           connection.audioElement = null
         }
+        if (!element && connection.camAudioElement && connection.camAudioTrack) {
+          connection.camAudioTrack.detach(connection.camAudioElement)
+          connection.camAudioElement = null
+        }
         connection.audioContainer = element
         ensureAudioAttached(connection)
+        ensureCamAudioAttached(connection)
       }
       audioCallbacksRef.current.set(roomCode, callback)
     }
@@ -603,6 +710,9 @@ export function useViewer(
     getStatsFetcher,
     getBitrateFetcher,
     getAttachCamVideo,
+    camAudioSettings,
+    setCamVolume,
+    setCamMuted,
     hiddenFeeds,
     setFeedVisible
   }

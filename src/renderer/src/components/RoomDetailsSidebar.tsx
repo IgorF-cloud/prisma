@@ -3,22 +3,17 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronUp,
-  Clock,
   Lock,
   MessageSquare,
-  MessageSquareOff,
-  Play,
-  X
+  MessageSquareOff
 } from 'lucide-react'
-import { feedStartedAt, RoomFeed, RoomInfo, roomSources } from '../lib/useRooms'
+import { RoomFeed, RoomInfo } from '../lib/useRooms'
 import { ChatRoomState } from '../lib/useLiveChat'
 import { AvatarRef } from '../lib/avatar'
 import LiveChat from './LiveChat'
 import UserAvatar from './UserAvatar'
 import ViewerAvatarRow from './ViewerAvatarRow'
-import NowPlayingArt, { CamArt } from './NowPlayingArt'
-import MarqueeText from './MarqueeText'
-import LiveTimer from './LiveTimer'
+import RoomFeedCards from './RoomFeedCards'
 import UserCardPopover, { UserCardStatus, UserCardTarget } from './UserCardPopover'
 
 interface RoomDetailsSidebarProps {
@@ -82,11 +77,6 @@ function RoomDetailsSidebar({
   hiddenFeeds
 }: RoomDetailsSidebarProps): React.JSX.Element {
   const viewers = room.participants.filter((p) => p !== room.hostName)
-  const sources = roomSources(room)
-  // Uma sala sem nenhuma das duas é estado de passagem (o host trocando
-  // de fonte) — mostra a tela, como antes da webcam existir.
-  const activeFeeds = (['screen', 'cam'] as RoomFeed[]).filter((feed) => sources[feed])
-  const feeds: RoomFeed[] = activeFeeds.length > 0 ? activeFeeds : ['screen']
 
   // Chat da live (item 21, 2026-09-23). Começa FECHADO: a ficha da sala
   // é sobre a sala, e o chat é uma escolha de quem quer conversar.
@@ -182,83 +172,13 @@ function RoomDetailsSidebar({
           salas. Sem jogo detectado, o cartão mostra o ícone de monitor —
           o cartão existe de qualquer jeito, porque é nele que mora o
           botão. */}
-      <div className="room-feeds">
-        {feeds.map((feed) => {
-          const isCam = feed === 'cam'
-          // Assistindo ESTA transmissão: na sala e sem ter fechado o tile
-          // dela. A tela no mini player conta como assistindo.
-          const watching = isWatching && hiddenFeeds[feed] !== true
-          const kind = isCam
-            ? 'Webcam'
-            : room.game
-              ? `Tela · ${room.game.kind === 'game' ? 'Jogando' : 'Transmitindo'}`
-              : 'Tela'
-          const name = isCam
-            ? `Câmera de ${room.hostName ?? '???'}`
-            : (room.game?.name ?? 'Tela compartilhada')
-          // Tela sem jogo detectado ainda: o desenho de monitor, o mesmo
-          // que a arte usa quando não acha capa.
-          const screenInfo = room.game ?? { kind: 'screen' as const, name }
-          return (
-            // DUAS FAIXAS (2026-10-23, pedido do usuário): em cima a arte e
-            // as duas linhas — o que é e o nome — indo até o fim do cartão;
-            // embaixo o tempo DESTA transmissão e o botão. O botão saiu da
-            // ponta da linha porque espremia o nome.
-            <section
-              key={feed}
-              className={`room-feed room-feed-${feed}${watching ? ' room-feed-watching' : ''}`}
-            >
-              <div className="room-feed-head">
-                {isCam ? <CamArt /> : <NowPlayingArt info={screenInfo} />}
-                <div className="room-feed-text">
-                  <span className="room-feed-kind">
-                    <span className="room-feed-live" aria-hidden="true" />
-                    {kind}
-                  </span>
-                  {/* O mesmo vai-e-vem do nome no rodapé da MINHA live
-                      (pedido do usuário) — só anda quando não cabe. */}
-                  <MarqueeText text={name} className="room-feed-name" />
-                </div>
-              </div>
-
-              <div className="room-feed-foot">
-                {/* O timer é por TRANSMISSÃO (saiu do cabeçalho da sala): a
-                    webcam ligada no meio da live tem o próprio tempo. */}
-                <span className="room-feed-timer">
-                  <Clock size={12} />
-                  <LiveTimer startedAt={feedStartedAt(room, feed)} />
-                </span>
-
-                {/* Já assistindo: só a SAÍDA, na ponta direita (2026-10-23,
-                    pedido do usuário — o "Assistindo" saiu; o cartão aceso
-                    em verde já diz isso). Apagada, e em vermelho no hover,
-                    como as ações destrutivas do resto do app. */}
-                {watching ? (
-                  <button
-                    type="button"
-                    className="room-feed-leave"
-                    onClick={() => onLeaveFeed(feed)}
-                    aria-label={isCam ? 'Parar de assistir a webcam' : 'Parar de assistir a tela'}
-                  >
-                    <X size={13} />
-                    Sair
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    className="room-feed-watch"
-                    onClick={() => onWatchFeed(feed)}
-                    aria-label={isCam ? 'Assistir a webcam' : 'Assistir a tela'}
-                  >
-                    <Play size={12} fill="currentColor" />
-                    Assistir
-                  </button>
-                )}
-              </div>
-            </section>
-          )
-        })}
-      </div>
+      <RoomFeedCards
+        room={room}
+        isWatching={isWatching}
+        hiddenFeeds={hiddenFeeds}
+        onWatchFeed={onWatchFeed}
+        onLeaveFeed={onLeaveFeed}
+      />
 
       {/* Só a LISTA colapsa quando o chat abre (2026-09-23, 2ª rodada de
           desenho). A linha de cima — "Assistindo" + contador — fica

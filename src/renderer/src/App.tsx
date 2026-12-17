@@ -27,7 +27,8 @@ import WebcamPickerDialog from './components/WebcamPickerDialog'
 import TransmitKindSwitch, { TransmitKind } from './components/TransmitKindSwitch'
 
 import iconName from './assets/iconName.png'
-import { AuthUser } from './lib/authUser'
+import { AuthUser, voiceOf } from './lib/authUser'
+import { saveVoiceSettings } from './lib/voiceSettings'
 
 type AuthScreen = 'login' | 'register' | 'forgot'
 
@@ -408,6 +409,9 @@ function App(): React.JSX.Element {
             getViewerStatsFetcher={viewer.getStatsFetcher}
             getViewerBitrateFetcher={viewer.getBitrateFetcher}
             getAttachViewerCamVideo={viewer.getAttachCamVideo}
+            viewerCamAudioSettings={viewer.camAudioSettings}
+            onSetViewerCamVolume={viewer.setCamVolume}
+            onSetViewerCamMuted={viewer.setCamMuted}
             viewerHiddenFeeds={viewer.hiddenFeeds}
             onSetViewerFeedVisible={viewer.setFeedVisible}
             onOpenPicker={(only) =>
@@ -420,6 +424,15 @@ function App(): React.JSX.Element {
             }
             webcamStatus={webcam.status}
             onStopWebcam={() => void stopWebcam()}
+            webcamMic={
+              webcam.micOn
+                ? {
+                    muted: webcam.micMuted,
+                    onToggleMute: () => webcam.setMicMuted(!webcam.micMuted),
+                    getLevel: webcam.micLevel
+                  }
+                : null
+            }
             transmitting={transmission.transmitting}
             launchingTransmission={transmission.launching}
             stoppingTransmission={transmission.stopping}
@@ -489,9 +502,15 @@ function App(): React.JSX.Element {
             initialPrivate={picker.isPrivate}
             onPrivateChange={setPickerPrivate}
             onClose={() => setPicker(null)}
-            onPick={(device, isPrivate) => {
+            voice={voiceOf(user)}
+            onVoiceDeviceChange={(deviceName) => {
+              void saveVoiceSettings(user, { deviceName }, setUser).then((error) => {
+                if (error) snackbar.show(error, { error: true })
+              })
+            }}
+            onPick={(device, isPrivate, voice) => {
               setPicker(null)
-              void webcam.start(device, user.name, isPrivate)
+              void webcam.start(device, user.name, isPrivate, voice)
             }}
           />
         )}
